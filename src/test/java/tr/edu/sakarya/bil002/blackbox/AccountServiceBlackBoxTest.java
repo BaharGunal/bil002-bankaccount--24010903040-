@@ -1,11 +1,16 @@
 package tr.edu.sakarya.bil002.blackbox;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 /**
@@ -23,17 +28,39 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_gecerliMiktar_basarili() {
-        // TODO
+        // EP-01 | R-2.2, R-2.5: amount > 0 geçerli sınıf -> bakiye = eski + amount
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+
+        Account sonuc = accountService.deposit(hesap.getAccountNumber(), 500.0);
+
+        assertEquals(1500.0, sonuc.getBalance(), 0.001);
     }
 
+    @Tag("hata")
     @Test
     void deposit_sifirMiktar_reddedilmeli() {
-        // TODO
+        // EP-02 | R-2.2: amount <= 0 geçersiz sınıf (0) -> 400 / IllegalArgumentException
+        // G-4: reddedilen işlemde bakiye değişmemeli. Rapor: H-01
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.deposit(no, 0.0));
+
+        assertEquals(1000.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 
     @Test
     void deposit_negatifMiktar_reddedilmeli() {
-        // TODO
+        // EP-03 | R-2.2: amount <= 0 geçersiz sınıf (negatif, -100) -> 400 / IllegalArgumentException
+        // G-4: reddedilen işlemde bakiye değişmemeli
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.deposit(no, -100.0));
+
+        assertEquals(1000.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 
     @Test
