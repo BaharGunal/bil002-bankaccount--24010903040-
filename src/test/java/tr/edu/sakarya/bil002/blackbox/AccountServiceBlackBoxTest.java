@@ -94,14 +94,28 @@ class AccountServiceBlackBoxTest {
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
 
+    @Tag("hata")
     @Test
     void deposit_sifirTL_sinirDegeri() {
-        // TODO
+        // BVA-01 | R-2.2: alt sınır = 0 (sınırın kendisi, geçersiz) -> 400 / IllegalArgumentException
+        // EP-02 ile aynı hatayı yakalar. Rapor: H-01
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.deposit(no, 0.0));
+
+        assertEquals(1000.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 
     @Test
     void deposit_birKurus_minimumGecerli() {
-        // TODO
+        // BVA-02 | R-2.2, G-1: sınırın hemen üstü = 0,01 TL (en küçük geçerli tutar) -> kabul
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+
+        Account sonuc = accountService.deposit(hesap.getAccountNumber(), 0.01);
+
+        assertEquals(1000.01, sonuc.getBalance(), 0.001);
     }
 
     @Test
