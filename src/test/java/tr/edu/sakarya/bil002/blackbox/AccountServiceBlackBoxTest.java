@@ -221,7 +221,14 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void hesap_dondurulmusHesapKapatma_bakiyeSifirsa() {
-        // TODO
+        // ST-05 | §4.2, R-7.1/R-7.2/R-7.3: FROZEN --close [bakiye=0]--> CLOSED (başarılı)
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 0.0);
+        String no = hesap.getAccountNumber();
+        accountService.freezeAccount(no);
+
+        Account sonuc = accountService.closeAccount(no);
+
+        assertEquals(AccountStatus.CLOSED, sonuc.getStatus());
     }
 
     // ===================== KARAR TABLOSU — Transfer kuralları =====================
