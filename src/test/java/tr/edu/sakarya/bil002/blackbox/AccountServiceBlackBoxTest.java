@@ -14,6 +14,7 @@ import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
 import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.exception.LimitExceededException;
 import tr.edu.sakarya.bil002.model.Account;
+import tr.edu.sakarya.bil002.model.AccountStatus;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 /**
@@ -171,12 +172,27 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void hesap_aktiftenDonduruldu() {
-        // TODO
+        // ST-01 | §4.2 satır 1, R-5.1/R-5.2: ACTIVE --freeze--> FROZEN (başarılı), bakiye değişmez
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+
+        Account sonuc = accountService.freezeAccount(no);
+
+        assertEquals(AccountStatus.FROZEN, sonuc.getStatus());
+        assertEquals(1000.0, sonuc.getBalance(), 0.001);
     }
 
     @Test
     void hesap_donduruldutanAktife() {
-        // TODO
+        // ST-02 | §4.2, R-6.1/R-6.2: FROZEN --unfreeze--> ACTIVE (başarılı), bakiye değişmez
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+        accountService.freezeAccount(no);
+
+        Account sonuc = accountService.unfreezeAccount(no);
+
+        assertEquals(AccountStatus.ACTIVE, sonuc.getStatus());
+        assertEquals(1000.0, sonuc.getBalance(), 0.001);
     }
 
     @Test
