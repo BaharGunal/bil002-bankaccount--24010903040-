@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
 import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.exception.LimitExceededException;
 import tr.edu.sakarya.bil002.model.Account;
@@ -142,14 +143,28 @@ class AccountServiceBlackBoxTest {
         assertEquals(0.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 
+    @Tag("hata")
     @Test
     void withdraw_tamBakiye_cekilebilmeli() {
-        // TODO
+        // BVA-05 | R-3.4: sınır = bakiyenin tamamı (amount == bakiye) -> kabul, yeni bakiye 0. Rapor: H-02
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+
+        Account sonuc = accountService.withdraw(hesap.getAccountNumber(), 1000.0);
+
+        assertEquals(0.0, sonuc.getBalance(), 0.001);
     }
 
     @Test
     void withdraw_bakiyedenFazla_reddedilmeli() {
-        // TODO
+        // BVA-06 | R-3.4: sınırın hemen üstü = bakiye + 0,01 -> 422 / InsufficientBalanceException
+        // G-4: bakiye değişmemeli
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+
+        assertThrows(InsufficientBalanceException.class,
+                () -> accountService.withdraw(no, 1000.01));
+
+        assertEquals(1000.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 
     // ===================== DURUM GEÇİŞ TESTLERİ =====================
