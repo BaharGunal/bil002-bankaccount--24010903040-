@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
+import tr.edu.sakarya.bil002.exception.LimitExceededException;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.service.AccountService;
 
@@ -120,12 +121,25 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_standartMaksimum_10000TL() {
-        // TODO
+        // BVA-03 | R-2.4, Bölüm 3: STANDARD tek seferlik limit = 10.000,00 TL (sınır dahil) -> kabul
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 0.0);
+
+        Account sonuc = accountService.deposit(hesap.getAccountNumber(), 10000.00);
+
+        assertEquals(10000.00, sonuc.getBalance(), 0.001);
     }
 
     @Test
     void deposit_standartMaksimumuAsan_10001TL() {
-        // TODO
+        // BVA-04 | R-2.4, Bölüm 3: sınırın hemen üstü = 10.000,01 TL (G-1: 1 kuruş fazlası)
+        // -> 422 / LimitExceededException. G-4: bakiye değişmemeli
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 0.0);
+        String no = hesap.getAccountNumber();
+
+        assertThrows(LimitExceededException.class,
+                () -> accountService.deposit(no, 10000.01));
+
+        assertEquals(0.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 
     @Test
