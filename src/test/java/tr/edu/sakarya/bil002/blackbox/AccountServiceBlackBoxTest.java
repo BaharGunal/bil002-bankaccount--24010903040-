@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.service.AccountService;
 
@@ -65,12 +66,30 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void deposit_dondurulmusHesap_reddedilmeli() {
-        // TODO
+        // EP-04 | R-2.3: hesap ACTIVE olmalı; FROZEN hesaba yatırma -> 409 / InvalidAccountStateException
+        // G-4: reddedilen işlemde bakiye değişmemeli
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 1000.0);
+        String no = hesap.getAccountNumber();
+        accountService.freezeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.deposit(no, 100.0));
+
+        assertEquals(1000.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 
     @Test
     void deposit_kapaliHesap_reddedilmeli() {
-        // TODO
+        // EP-05 | R-2.3: hesap ACTIVE olmalı; CLOSED hesaba yatırma -> 409 / InvalidAccountStateException
+        // R-7.2: kapatmak için bakiye 0 olmalı. G-4: reddedilen işlemde bakiye değişmemeli
+        Account hesap = accountService.createAccount("Bahar", "STANDARD", 0.0);
+        String no = hesap.getAccountNumber();
+        accountService.closeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.deposit(no, 100.0));
+
+        assertEquals(0.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 
     // ===================== BVA TESTLERİ — Sınır Değer Analizi =====================
