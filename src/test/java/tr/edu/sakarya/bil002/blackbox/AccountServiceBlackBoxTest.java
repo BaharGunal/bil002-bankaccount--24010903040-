@@ -276,8 +276,16 @@ class AccountServiceBlackBoxTest {
         assertEquals(500.0, accountService.getAccount(hedefNo).getBalance(), 0.001);
     }
 
+    @Tag("hata")
     @Test
     void transfer_ayniHesap_reddedilmeli() {
-        // TODO
+        // DT-04 | R-4.4: fromAccount == toAccount -> 400 / IllegalArgumentException
+        // G-4: reddedilen transferde bakiye değişmemeli. Rapor: H-04
+        String no = accountService.createAccount("Bahar", "STANDARD", 1000.0).getAccountNumber();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.transfer(no, no, 300.0));
+
+        assertEquals(1000.0, accountService.getAccount(no).getBalance(), 0.001);
     }
 }
