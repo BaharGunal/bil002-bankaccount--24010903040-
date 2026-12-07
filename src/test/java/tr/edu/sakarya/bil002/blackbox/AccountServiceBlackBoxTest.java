@@ -235,12 +235,29 @@ class AccountServiceBlackBoxTest {
 
     @Test
     void transfer_ikisiDeAktif_basarili() {
-        // TODO
+        // DT-01 | R-4.1..R-4.6: kaynak ACTIVE, hedef ACTIVE, farklı hesap, bakiye yeterli -> transfer başarılı
+        String kaynakNo = accountService.createAccount("Bahar", "STANDARD", 1000.0).getAccountNumber();
+        String hedefNo = accountService.createAccount("Ali", "STANDARD", 500.0).getAccountNumber();
+
+        accountService.transfer(kaynakNo, hedefNo, 300.0);
+
+        assertEquals(700.0, accountService.getAccount(kaynakNo).getBalance(), 0.001);
+        assertEquals(800.0, accountService.getAccount(hedefNo).getBalance(), 0.001);
     }
 
     @Test
     void transfer_kaynakDondurulmus_reddedilmeli() {
-        // TODO
+        // DT-02 | R-4.3: kaynak FROZEN (diğer koşullar sağlanıyor) -> 409 / InvalidAccountStateException
+        // G-4, G-5: reddedilen transferde iki hesabın bakiyesi de değişmemeli
+        String kaynakNo = accountService.createAccount("Bahar", "STANDARD", 1000.0).getAccountNumber();
+        String hedefNo = accountService.createAccount("Ali", "STANDARD", 500.0).getAccountNumber();
+        accountService.freezeAccount(kaynakNo);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.transfer(kaynakNo, hedefNo, 300.0));
+
+        assertEquals(1000.0, accountService.getAccount(kaynakNo).getBalance(), 0.001);
+        assertEquals(500.0, accountService.getAccount(hedefNo).getBalance(), 0.001);
     }
 
     @Test
