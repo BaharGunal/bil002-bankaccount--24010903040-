@@ -288,4 +288,81 @@ class AccountServiceBlackBoxTest {
 
         assertEquals(1000.0, accountService.getAccount(no).getBalance(), 0.001);
     }
+
+    // ===================== EK TESTLER — Günlük çekim limiti (Bölüm 3, R-3.5) =====================
+    // Hesaplar yüksek bakiyeyle açılır; böylece reddin nedeni bakiye değil, yalnızca limit olur.
+
+    @Test
+    void withdraw_gunlukLimit_standartTamSinir_kabul() {
+        // BVA-07 | R-3.5, Bölüm 3: STANDARD günlük limit 5.000 (dahil). 3.000 + 2.000 = 5.000 -> kabul
+        String no = accountService.createAccount("Bahar", "STANDARD", 10000.0).getAccountNumber();
+        accountService.withdraw(no, 3000.0);
+
+        Account sonuc = accountService.withdraw(no, 2000.0);
+
+        assertEquals(5000.0, sonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_gunlukLimit_standartSinirAsan_reddedilmeli() {
+        // BVA-08 | R-3.5, Bölüm 3: 3.000 + 2.000,01 = 5.000,01 > 5.000 -> 422 / LimitExceededException
+        String no = accountService.createAccount("Bahar", "STANDARD", 10000.0).getAccountNumber();
+        accountService.withdraw(no, 3000.0);
+
+        assertThrows(LimitExceededException.class,
+                () -> accountService.withdraw(no, 2000.01));
+
+        assertEquals(7000.0, accountService.getAccount(no).getBalance(), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void withdraw_gunlukLimit_premiumTamSinir_kabul() {
+        // BVA-09 | R-3.5, Bölüm 3: PREMIUM günlük limit 20.000 (dahil). 15.000 + 5.000 = 20.000 -> kabul. Rapor: H-05
+        String no = accountService.createAccount("Bahar", "PREMIUM", 30000.0).getAccountNumber();
+        accountService.withdraw(no, 15000.0);
+
+        Account sonuc = accountService.withdraw(no, 5000.0);
+
+        assertEquals(10000.0, sonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_gunlukLimit_premiumSinirAsan_reddedilmeli() {
+        // BVA-10 | R-3.5, Bölüm 3: 15.000 + 5.000,01 = 20.000,01 > 20.000 -> 422 / LimitExceededException
+        String no = accountService.createAccount("Bahar", "PREMIUM", 30000.0).getAccountNumber();
+        accountService.withdraw(no, 15000.0);
+
+        assertThrows(LimitExceededException.class,
+                () -> accountService.withdraw(no, 5000.01));
+
+        assertEquals(15000.0, accountService.getAccount(no).getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_gunlukLimit_basarisizDenemeSayilmaz() {
+        // EP-06 | Bölüm 3, §6 dipnot: FAILED çekim denemeleri günlük limite dahil edilmez.
+        // 3.000 (başarılı) + 2.500 (limit nedeniyle reddedilir) -> ardından 2.000 kabul edilmeli (3.000 + 2.000 = 5.000)
+        String no = accountService.createAccount("Bahar", "STANDARD", 10000.0).getAccountNumber();
+        accountService.withdraw(no, 3000.0);
+        assertThrows(LimitExceededException.class,
+                () -> accountService.withdraw(no, 2500.0));
+
+        Account sonuc = accountService.withdraw(no, 2000.0);
+
+        assertEquals(5000.0, sonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void withdraw_gunlukLimit_transferSayilmaz() {
+        // EP-07 | R-4.8, Bölüm 3: transferler günlük çekim limitine dahil edilmez.
+        // 4.000 transfer -> ardından tek seferde 5.000 çekim kabul edilmeli
+        String no = accountService.createAccount("Bahar", "STANDARD", 10000.0).getAccountNumber();
+        String hedefNo = accountService.createAccount("Ali", "STANDARD", 0.0).getAccountNumber();
+        accountService.transfer(no, hedefNo, 4000.0);
+
+        Account sonuc = accountService.withdraw(no, 5000.0);
+
+        assertEquals(1000.0, sonuc.getBalance(), 0.001);
+    }
 }
