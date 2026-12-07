@@ -260,9 +260,20 @@ class AccountServiceBlackBoxTest {
         assertEquals(500.0, accountService.getAccount(hedefNo).getBalance(), 0.001);
     }
 
+    @Tag("hata")
     @Test
     void transfer_hedefDondurulmus_reddedilmeli() {
-        // TODO
+        // DT-03 | R-4.3: hedef FROZEN (diğer koşullar sağlanıyor) -> 409 / InvalidAccountStateException
+        // G-4, G-5: reddedilen transferde iki hesabın bakiyesi de değişmemeli. Rapor: H-03
+        String kaynakNo = accountService.createAccount("Bahar", "STANDARD", 1000.0).getAccountNumber();
+        String hedefNo = accountService.createAccount("Ali", "STANDARD", 500.0).getAccountNumber();
+        accountService.freezeAccount(hedefNo);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.transfer(kaynakNo, hedefNo, 300.0));
+
+        assertEquals(1000.0, accountService.getAccount(kaynakNo).getBalance(), 0.001);
+        assertEquals(500.0, accountService.getAccount(hedefNo).getBalance(), 0.001);
     }
 
     @Test
