@@ -528,4 +528,65 @@ class AccountServiceBlackBoxTest {
 
         assertEquals(AccountStatus.CLOSED, accountService.getAccount(no).getStatus());
     }
+
+    // ===================== EK TESTLER — Limit karar tablosu: PREMIUM yatırma limiti (Bölüm 3, R-2.4) =====================
+
+    @Test
+    void deposit_premiumMaksimum_50000TL() {
+        // BVA-11 | R-2.4, Bölüm 3: PREMIUM tek seferlik limit = 50.000,00 TL (sınır dahil) -> kabul
+        String no = accountService.createAccount("Bahar", "PREMIUM", 0.0).getAccountNumber();
+
+        Account sonuc = accountService.deposit(no, 50000.00);
+
+        assertEquals(50000.00, sonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void deposit_premiumMaksimumuAsan_50000_01TL() {
+        // BVA-12 | R-2.4, Bölüm 3: sınırın hemen üstü = 50.000,01 TL -> 422 / LimitExceededException. G-4
+        String no = accountService.createAccount("Bahar", "PREMIUM", 0.0).getAccountNumber();
+
+        assertThrows(LimitExceededException.class,
+                () -> accountService.deposit(no, 50000.01));
+
+        assertEquals(0.0, accountService.getAccount(no).getBalance(), 0.001);
+    }
+
+    // ===================== EK TESTLER — Hesap açma (R-1.x) =====================
+
+    @Test
+    void createAccount_kucukHarfHesapTuru_reddedilmeli() {
+        // EP-13 | R-1.2: accountType büyük harf, birebir eşleşme ("standard" geçersiz sınıf) -> 400 / IllegalArgumentException
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.createAccount("Bahar", "standard", 100.0));
+    }
+
+    @Test
+    void createAccount_yalnizcaBosluktanOlusanIsim_reddedilmeli() {
+        // EP-14 | R-1.1: ownerName yalnızca boşluklardan oluşuyorsa ("   ") reddedilir -> 400 / IllegalArgumentException
+        assertThrows(IllegalArgumentException.class,
+                () -> accountService.createAccount("   ", "STANDARD", 100.0));
+    }
+
+    // ===================== EK TESTLER — İşlem kaydı (§6) =====================
+
+    @Tag("hata")
+    @Test
+    void deposit_reddedilenDeneme_failedKaydiOlusturulmali() {
+        // Rapor: H-09 (gözlem: yatırma ve çekmede hiçbir red nedeni için FAILED kaydı oluşmuyor)
+        // EP-15 | R-2.7, §6: var olan hesapta iş kuralı nedeniyle reddedilen yatırma denemesi
+        // DEPOSIT tipinde, FAILED durumunda, balanceAfter = değişmemiş bakiye olan bir kayıt oluşturur.
+        // Red nedeni olarak limit aşımı seçildi (H-01'deki 0 TL hatasından bağımsız olsun diye).
+        String no = accountService.createAccount("Bahar", "STANDARD", 1000.0).getAccountNumber();
+        assertThrows(LimitExceededException.class,
+                () -> accountService.deposit(no, 10000.01));
+
+        List<Transaction> gecmis = accountService.getTransactionHistory(no);
+
+        assertEquals(1, gecmis.size());
+        Transaction kayit = gecmis.get(0);
+        assertEquals(TransactionType.DEPOSIT, kayit.getType());
+        assertEquals(TransactionStatus.FAILED, kayit.getStatus());
+        assertEquals(1000.0, kayit.getBalanceAfter(), 0.001);
+    }
 }
