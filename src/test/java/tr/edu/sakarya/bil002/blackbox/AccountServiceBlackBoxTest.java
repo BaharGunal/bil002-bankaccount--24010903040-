@@ -3,8 +3,12 @@ package tr.edu.sakarya.bil002.blackbox;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +19,9 @@ import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.exception.LimitExceededException;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.model.AccountStatus;
+import tr.edu.sakarya.bil002.model.Transaction;
+import tr.edu.sakarya.bil002.model.TransactionStatus;
+import tr.edu.sakarya.bil002.model.TransactionType;
 import tr.edu.sakarya.bil002.service.AccountService;
 
 /**
@@ -364,5 +371,81 @@ class AccountServiceBlackBoxTest {
         Account sonuc = accountService.withdraw(no, 5000.0);
 
         assertEquals(1000.0, sonuc.getBalance(), 0.001);
+    }
+
+    // ===================== EK TESTLER — Faiz hesaplama (R-8.x) =====================
+
+    // §5.8 örnek tablosu iki denklik sınıfına ayrıldı: faizi tam TL çıkanlar ve kuruşlu çıkanlar.
+    // Böylece H-06 (kuruşların kesilmesi) yalnızca ikinci sınıfı kırmızıya çevirir; oran kontrolü ayrı kalır.
+
+    @ParameterizedTest(name = "EP-08 {index}: {0} {1} TL -> {2} TL")
+    @CsvSource({
+        "STANDARD, 12000.00, 12030.00",
+        "STANDARD, 0.00,     0.00"
+    })
+    void faiz_tamTLsonuc_ornekleri(String tur, double bakiye, double beklenenYeniBakiye) {
+        // EP-08 | R-8.2, R-8.4: faizi tam TL çıkan örnekler (yuvarlama gerekmez). Oran ve 0 bakiye sınırı.
+        String no = accountService.createAccount("Bahar", tur, bakiye).getAccountNumber();
+
+        Account sonuc = accountService.calculateInterest(no);
+
+        assertEquals(beklenenYeniBakiye, sonuc.getBalance(), 0.001);
+    }
+
+    @Tag("hata")
+    @ParameterizedTest(name = "EP-09 {index}: {0} {1} TL -> {2} TL")
+    @CsvSource({
+        "STANDARD, 1000.00, 1002.50",
+        "PREMIUM,  1000.00, 1004.17",
+        "PREMIUM,  2500.50, 2510.92"
+    })
+    void faiz_kurusluSonuc_kurusaYuvarlanmali(String tur, double bakiye, double beklenenYeniBakiye) {
+        // EP-09 | R-8.3: faiz kuruşa, yarım yukarı yuvarlanır (4,1666 -> 4,17). Rapor: H-06
+        // Gözlem: uygulama faizi tam TL'ye aşağı kesiyor (2,50 -> 2; 4,17 -> 4; 9,90 -> 9).
+        String no = accountService.createAccount("Bahar", tur, bakiye).getAccountNumber();
+
+        Account sonuc = accountService.calculateInterest(no);
+
+        assertEquals(beklenenYeniBakiye, sonuc.getBalance(), 0.001);
+    }
+
+    @Test
+    void faiz_dondurulmusHesap_reddedilmeli() {
+        // EP-10 | R-8.1, §4.3: FROZEN hesaba faiz uygulanmaz -> 409 / InvalidAccountStateException. G-4
+        String no = accountService.createAccount("Bahar", "STANDARD", 1000.0).getAccountNumber();
+        accountService.freezeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.calculateInterest(no));
+
+        assertEquals(1000.0, accountService.getAccount(no).getBalance(), 0.001);
+    }
+
+    @Test
+    void faiz_kapaliHesap_reddedilmeli() {
+        // EP-11 | R-8.1, §4.3: CLOSED hesaba faiz uygulanmaz -> 409 / InvalidAccountStateException
+        String no = accountService.createAccount("Bahar", "STANDARD", 0.0).getAccountNumber();
+        accountService.closeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.calculateInterest(no));
+    }
+
+    @Test
+    void faiz_islemKaydiOlusturulmali() {
+        // EP-12 | R-8.5, §6: INTEREST tipinde, SUCCESS durumunda kayıt; amount = faiz tutarı, balanceAfter = yeni bakiye.
+        // R-1.7: hesap açılışı kayıt oluşturmaz, bu yüzden geçmişteki tek kayıt faiz kaydı olmalı.
+        // Faizi tam TL çıkan örnek (12.000 -> 30,00) seçildi; böylece test H-06'dan bağımsız olarak yalnızca R-8.5'i ölçer.
+        String no = accountService.createAccount("Bahar", "STANDARD", 12000.0).getAccountNumber();
+        accountService.calculateInterest(no);
+
+        List<Transaction> gecmis = accountService.getTransactionHistory(no);
+
+        assertEquals(1, gecmis.size());
+        Transaction kayit = gecmis.get(0);
+        assertEquals(TransactionType.INTEREST, kayit.getType());
+        assertEquals(TransactionStatus.SUCCESS, kayit.getStatus());
+        assertEquals(30.0, kayit.getAmount(), 0.001);
+        assertEquals(12030.0, kayit.getBalanceAfter(), 0.001);
     }
 }
