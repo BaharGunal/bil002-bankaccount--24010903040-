@@ -448,4 +448,84 @@ class AccountServiceBlackBoxTest {
         assertEquals(30.0, kayit.getAmount(), 0.001);
         assertEquals(12030.0, kayit.getBalanceAfter(), 0.001);
     }
+
+    // ===================== EK TESTLER — §4.2'nin iskelette olmayan "Reddedilir" satırları =====================
+    // Hepsi 409 / InvalidAccountStateException bekler; G-4 gereği durum (ve varsa bakiye) değişmemelidir.
+
+    @Test
+    void hesap_aktifHesapCozme_reddedilmeli() {
+        // ST-06 | §4.2, R-6.1: ACTIVE --unfreeze--> reddedilir, ACTIVE kalır
+        String no = accountService.createAccount("Bahar", "STANDARD", 0.0).getAccountNumber();
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.unfreezeAccount(no));
+
+        assertEquals(AccountStatus.ACTIVE, accountService.getAccount(no).getStatus());
+    }
+
+    @Tag("hata")
+    @Test
+    void hesap_aktifHesapKapatma_bakiyeVarsa_reddedilmeli() {
+        // ST-07 | §4.2, R-7.2: ACTIVE --close [bakiye≠0]--> reddedilir, ACTIVE kalır, bakiye korunur. Rapor: H-07
+        String no = accountService.createAccount("Bahar", "STANDARD", 1000.0).getAccountNumber();
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.closeAccount(no));
+
+        Account guncel = accountService.getAccount(no);
+        assertEquals(AccountStatus.ACTIVE, guncel.getStatus());
+        assertEquals(1000.0, guncel.getBalance(), 0.001);
+    }
+
+    @Tag("hata")
+    @Test
+    void hesap_dondurulmusHesabiTekrarDondurma_reddedilmeli() {
+        // ST-08 | §4.2, R-5.1: FROZEN --freeze--> reddedilir (zaten dondurulmuş), FROZEN kalır. Rapor: H-08
+        String no = accountService.createAccount("Bahar", "STANDARD", 0.0).getAccountNumber();
+        accountService.freezeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.freezeAccount(no));
+
+        assertEquals(AccountStatus.FROZEN, accountService.getAccount(no).getStatus());
+    }
+
+    @Tag("hata")
+    @Test
+    void hesap_dondurulmusHesapKapatma_bakiyeVarsa_reddedilmeli() {
+        // ST-09 | §4.2, R-7.2: FROZEN --close [bakiye≠0]--> reddedilir, FROZEN kalır, bakiye korunur. Rapor: H-07
+        String no = accountService.createAccount("Bahar", "STANDARD", 1000.0).getAccountNumber();
+        accountService.freezeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.closeAccount(no));
+
+        Account guncel = accountService.getAccount(no);
+        assertEquals(AccountStatus.FROZEN, guncel.getStatus());
+        assertEquals(1000.0, guncel.getBalance(), 0.001);
+    }
+
+    @Test
+    void hesap_kapaliHesabiDondurma_reddedilmeli() {
+        // ST-10 | §4.2, R-5.1: CLOSED --freeze--> reddedilir, CLOSED kalır
+        String no = accountService.createAccount("Bahar", "STANDARD", 0.0).getAccountNumber();
+        accountService.closeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.freezeAccount(no));
+
+        assertEquals(AccountStatus.CLOSED, accountService.getAccount(no).getStatus());
+    }
+
+    @Test
+    void hesap_kapaliHesabiTekrarKapatma_reddedilmeli() {
+        // ST-11 | §4.2, R-7.1: CLOSED --close--> reddedilir (zaten kapalı), CLOSED kalır
+        String no = accountService.createAccount("Bahar", "STANDARD", 0.0).getAccountNumber();
+        accountService.closeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.closeAccount(no));
+
+        assertEquals(AccountStatus.CLOSED, accountService.getAccount(no).getStatus());
+    }
 }
