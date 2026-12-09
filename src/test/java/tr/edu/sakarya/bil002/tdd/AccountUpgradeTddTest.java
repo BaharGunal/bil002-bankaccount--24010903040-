@@ -69,4 +69,17 @@ class AccountUpgradeTddTest {
 
         assertEquals("STANDARD", accountService.getAccount(no).getAccountType());
     }
+
+    @Test
+    void upgrade_zatenPremiumHesap_reddedilmeli() {
+        // TDD-05 | ACTIVE PREMIUM hesap (bakiye 5.000) tekrar yükseltilemez -> 409 / InvalidAccountStateException
+        String no = accountService.createAccount("Bahar", "PREMIUM", 5000.0).getAccountNumber();
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.upgradeAccount(no));
+
+        Account hesap = accountService.getAccount(no);
+        assertEquals("PREMIUM", hesap.getAccountType());
+        assertEquals(5000.0, hesap.getBalance(), 0.001);
+    }
 }
