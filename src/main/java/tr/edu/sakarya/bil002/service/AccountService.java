@@ -233,6 +233,9 @@ public class AccountService {
     @Transactional
     public Account upgradeAccount(String accountNumber) {
         Account account = getAccount(accountNumber);
+        if (account.getStatus() != AccountStatus.ACTIVE) {
+            throw new InvalidAccountStateException("Yalnızca aktif hesaplar yükseltilebilir");
+        }
         if (account.getBalance() < 1000.0) {
             throw new InsufficientBalanceException("Yükseltme için bakiye en az 1000 TL olmalıdır");
         }
