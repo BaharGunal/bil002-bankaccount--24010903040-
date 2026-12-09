@@ -230,19 +230,32 @@ public class AccountService {
 
     // ===================== TDD: hesap türü yükseltme (öğrenci eklemesi) =====================
 
+    /** PREMIUM'a yükseltme için gereken en düşük bakiye (sınır dahil). */
+    private static final double MIN_UPGRADE_BALANCE = 1_000.0;
+
+    /**
+     * STANDARD hesabı PREMIUM'a yükseltir. Bakiye ve hesap numarası değişmez.
+     * Kontrol sırası: durum (409) -> tür (409) -> bakiye (422).
+     */
     @Transactional
     public Account upgradeAccount(String accountNumber) {
         Account account = getAccount(accountNumber);
+        validateUpgrade(account);
+        account.setAccountType(PREMIUM);
+        LOG.info("Hesap PREMIUM'a yükseltildi: {}", accountNumber);
+        return accountRepository.save(account);
+    }
+
+    private void validateUpgrade(Account account) {
         if (account.getStatus() != AccountStatus.ACTIVE) {
             throw new InvalidAccountStateException("Yalnızca aktif hesaplar yükseltilebilir");
         }
         if (PREMIUM.equals(account.getAccountType())) {
             throw new InvalidAccountStateException("Hesap zaten PREMIUM");
         }
-        if (account.getBalance() < 1000.0) {
-            throw new InsufficientBalanceException("Yükseltme için bakiye en az 1000 TL olmalıdır");
+        if (account.getBalance() < MIN_UPGRADE_BALANCE) {
+            throw new InsufficientBalanceException(
+                    "Yükseltme için bakiye en az " + MIN_UPGRADE_BALANCE + " TL olmalıdır");
         }
-        account.setAccountType(PREMIUM);
-        return accountRepository.save(account);
     }
 }
