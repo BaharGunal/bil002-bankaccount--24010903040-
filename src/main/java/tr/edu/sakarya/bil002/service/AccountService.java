@@ -236,6 +236,9 @@ public class AccountService {
         if (account.getStatus() != AccountStatus.ACTIVE) {
             throw new InvalidAccountStateException("Yalnızca aktif hesaplar yükseltilebilir");
         }
+        if (PREMIUM.equals(account.getAccountType())) {
+            throw new InvalidAccountStateException("Hesap zaten PREMIUM");
+        }
         if (account.getBalance() < 1000.0) {
             throw new InsufficientBalanceException("Yükseltme için bakiye en az 1000 TL olmalıdır");
         }
