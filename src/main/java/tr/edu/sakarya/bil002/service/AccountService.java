@@ -227,4 +227,13 @@ public class AccountService {
         long number = 1_000_000_000L + random.nextLong(9_000_000_000L);
         return String.valueOf(number);
     }
+
+    // ===================== TDD: hesap türü yükseltme (öğrenci eklemesi) =====================
+
+    @Transactional
+    public Account upgradeAccount(String accountNumber) {
+        Account account = getAccount(accountNumber);
+        account.setAccountType(PREMIUM);
+        return accountRepository.save(account);
+    }
 }
