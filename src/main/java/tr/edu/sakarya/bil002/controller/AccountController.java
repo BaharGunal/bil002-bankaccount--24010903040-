@@ -86,4 +86,10 @@ public class AccountController {
     public ResponseEntity<List<Transaction>> getTransactions(@PathVariable String accountNumber) {
         return ResponseEntity.ok(accountService.getTransactionHistory(accountNumber));
     }
+
+    // TDD: hesap türü yükseltme (öğrenci eklemesi)
+    @PostMapping("/{accountNumber}/upgrade")
+    public ResponseEntity<Account> upgrade(@PathVariable String accountNumber) {
+        return ResponseEntity.ok(accountService.upgradeAccount(accountNumber));
+    }
 }
