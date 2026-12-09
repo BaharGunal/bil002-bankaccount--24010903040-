@@ -2,10 +2,15 @@ package tr.edu.sakarya.bil002.tdd;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
 import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
 import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.model.Account;
@@ -17,10 +22,14 @@ import tr.edu.sakarya.bil002.service.AccountService;
  * Her test önce kırmızı (red) olarak yazıldı, ardından onu geçiren kod eklendi (green).
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 class AccountUpgradeTddTest {
 
     @Autowired
     private AccountService accountService;
+
+    @Autowired
+    private MockMvc mockMvc;
 
     @Test
     void upgrade_aktifStandartHesap_bakiyeTamSinir_premiumOlmali() {
@@ -81,5 +90,29 @@ class AccountUpgradeTddTest {
         Account hesap = accountService.getAccount(no);
         assertEquals("PREMIUM", hesap.getAccountType());
         assertEquals(5000.0, hesap.getBalance(), 0.001);
+    }
+
+    // ===================== HTTP uç noktası: POST /api/accounts/{no}/upgrade =====================
+
+    @Test
+    void upgradeEndpoint_uygunHesap_200vePremiumDonmeli() throws Exception {
+        // TDD-06 | POST /api/accounts/{no}/upgrade -> 200, yanıt gövdesinde accountType = PREMIUM
+        String no = accountService.createAccount("Bahar", "STANDARD", 2000.0).getAccountNumber();
+
+        mockMvc.perform(post("/api/accounts/{no}/upgrade", no))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accountNumber").value(no))
+                .andExpect(jsonPath("$.accountType").value("PREMIUM"));
+    }
+
+    @Test
+    void upgradeEndpoint_yetersizBakiye_422Donmeli() throws Exception {
+        // TDD-07 | Bakiye 999,99 -> InsufficientBalanceException, HTTP 422 olarak dönmeli
+        String no = accountService.createAccount("Bahar", "STANDARD", 999.99).getAccountNumber();
+
+        mockMvc.perform(post("/api/accounts/{no}/upgrade", no))
+                .andExpect(status().isUnprocessableEntity());
+
+        assertEquals("STANDARD", accountService.getAccount(no).getAccountType());
     }
 }
