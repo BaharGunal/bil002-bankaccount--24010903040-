@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import tr.edu.sakarya.bil002.exception.InsufficientBalanceException;
+import tr.edu.sakarya.bil002.exception.InvalidAccountStateException;
 import tr.edu.sakarya.bil002.model.Account;
 import tr.edu.sakarya.bil002.service.AccountService;
 
@@ -39,6 +40,31 @@ class AccountUpgradeTddTest {
         String no = accountService.createAccount("Bahar", "STANDARD", 999.99).getAccountNumber();
 
         assertThrows(InsufficientBalanceException.class,
+                () -> accountService.upgradeAccount(no));
+
+        assertEquals("STANDARD", accountService.getAccount(no).getAccountType());
+    }
+
+    @Test
+    void upgrade_dondurulmusHesap_reddedilmeli() {
+        // TDD-03 | FROZEN hesap (bakiye 5.000, bakiye kuralı sağlanıyor) -> 409 / InvalidAccountStateException
+        String no = accountService.createAccount("Bahar", "STANDARD", 5000.0).getAccountNumber();
+        accountService.freezeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
+                () -> accountService.upgradeAccount(no));
+
+        assertEquals("STANDARD", accountService.getAccount(no).getAccountType());
+    }
+
+    @Test
+    void upgrade_kapaliHesap_reddedilmeli() {
+        // TDD-04 | CLOSED hesap -> 409 / InvalidAccountStateException.
+        // Bakiye 0: R-7.2'ye uygun kapatma (H-07'ye dayanmaz). Durum kontrolü bakiye kontrolünden önce yapılmalı.
+        String no = accountService.createAccount("Bahar", "STANDARD", 0.0).getAccountNumber();
+        accountService.closeAccount(no);
+
+        assertThrows(InvalidAccountStateException.class,
                 () -> accountService.upgradeAccount(no));
 
         assertEquals("STANDARD", accountService.getAccount(no).getAccountType());
