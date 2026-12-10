@@ -12,6 +12,7 @@ jmeter -n -t performans/bankaccount-yuk-testi.jmx -l performans/sonuclar/sonucla
 - **Ham sonuçlar:** `sonuclar.csv`
 - **HTML rapor:** `html/index.html`
 - **İstatistikler:** `html/statistics.json`
+- **Ekran görüntüleri:** `jmeter-istatistik.png` (Statistics tablosu), `jmeter-hatalar.png` (Errors tablosu)
 
 ## Senaryolar
 
