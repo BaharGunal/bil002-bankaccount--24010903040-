@@ -127,34 +127,147 @@ Satırlar §4.2'deki sırayla verildi; test ID'leri yazılış sırasını göst
 ---
 
 ## 3. Beyaz Kutu Test Sonuçları
-(JaCoCo ekran görüntüsü ve açıklama)
 
-- Branch Coverage: %
-- Statement Coverage: %
+- **Test sınıfı:** `src/test/java/tr/edu/sakarya/bil002/whitebox/AccountServiceWhiteBoxTest.java` (WB-01 … WB-14)
+- **Araç:** JaCoCo 0.8.12. Rapor `mvn test` ile `target/site/jacoco/index.html` altında üretilir. CSV çıktısı: [`docs/kapsama/jacoco.csv`](kapsama/jacoco.csv).
+- **Ölçülen paket:** `tr.edu.sakarya.bil002.service` (`AccountService`, `TransactionService`).
 
-| Metot | Dal (koşul) | Test Metodu | Kapsandı mı? |
-|-------|-------------|-------------|--------------|
-| | | | |
+**Kapsama sonuçları:**
+
+| Ölçüm anı | Branch (dal) | Statement (komut) | Satır |
+|-----------|-------------:|------------------:|------:|
+| Beyaz kutu testlerinden önce | %83 (40/48) | — | — |
+| Beyaz kutu testlerinden sonra (commit `3d03402`, ekran görüntüsü) | **%100 (48/48)** | %97,7 (608/622) | %98,3 (119/121) |
+| Son durum (TDD + entegrasyon testleri dahil) | **%100 (54/54)** | **%100 (673/673)** | **%100 (133/133)** |
+
+- **Branch Coverage: %100**
+- **Statement Coverage: %100** (JaCoCo "instruction" ölçüsü)
+
+![JaCoCo kapsama raporu — service paketi](img/jacoco-kapsama.png)
+
+*Ekran görüntüsü beyaz kutu aşamasında alındı. O anda kaçan iki satır (62 `findAccount`, 73 `getAllAccounts`) servis testlerinin hiç çağırmadığı yardımcı sorgulardı; dal değillerdi. Bu satırlar daha sonra entegrasyon testleri tarafından HTTP üzerinden kapsandı. Dal sayısının 48'den 54'e çıkması, TDD ile eklenen `validateUpgrade` metodundaki üç `if`'ten kaynaklanır.*
+
+**Yöntem:**
+1. Kara kutu testleri çalıştırıldı ve JaCoCo raporunda kapsanmayan dallar belirlendi (8 dal).
+2. Her kaçan dal için girdisi o dala yönlendirilmiş bir test yazıldı (WB-03 … WB-10).
+3. Hocanın iskeletindeki dört TODO (faiz oranı ve günlük limit dalları) dolduruldu (WB-11 … WB-14).
+4. Kod okunurken gereksinimde olup kodda **hiç bulunmayan** iki kontrol fark edildi. Bunlar için WB-01 ve WB-02 yazıldı; iki hata bulundu (aşağıda).
+
+**Dal tablosu.** `AccountService`'teki 23 karar noktası; her birinin iki yönü de kapsandı. `a || b` gibi bileşik koşullarda JaCoCo her alt koşulu ayrı dal sayar. Bu yüzden satır 46, 49, 79, 95 ve 110'da hem `null` hem değer durumu ayrı test edildi.
+
+| Metot (satır) | Dal (koşul) | Doğru yönünü kapsayan test | Yanlış yönünü kapsayan test | Kapsandı mı? |
+|---------------|-------------|----------------------------|-----------------------------|:------------:|
+| `createAccount` (46) | `ownerName == null` / `isBlank()` | WB-03 `createAccount_nullIsim_reddedilmeli` / EP-14 | Geçerli her hesap açılışı (ör. EP-01) | ✔ |
+| `createAccount` (49) | `!STANDARD && !PREMIUM` | EP-13 `createAccount_kucukHarfHesapTuru_reddedilmeli` | STANDARD (EP-01), PREMIUM (BVA-11) | ✔ |
+| `createAccount` (52) | `initialBalance != null` | EP-01 | WB-04 `createAccount_nullBaslangicBakiyesi_sifirKabulEdilmeli` | ✔ |
+| `deposit` (79) | `amount == null` / `amount < 0` | WB-05 `deposit_nullTutar_reddedilmeli` / EP-03 | EP-01 | ✔ |
+| `withdraw` (95) | `amount == null` / `amount <= 0` | WB-06 `withdraw_nullTutar_reddedilmeli` / WB-07 `withdraw_sifirTutar_reddedilmeli` | BVA-06 | ✔ |
+| `transfer` (110) | `amount == null` / `amount <= 0` | WB-08 `transfer_nullTutar_reddedilmeli` / WB-09 `transfer_sifirTutar_reddedilmeli` | DT-01 | ✔ |
+| `transfer` (117) | `source.getBalance() < amount` | WB-10 `transfer_yetersizBakiye_reddedilmeli` | DT-01 | ✔ |
+| `freezeAccount` (135) | `status == CLOSED` | ST-10 | ST-01 | ✔ |
+| `unfreezeAccount` (146) | `status != FROZEN` | ST-06, ST-04 | ST-02 | ✔ |
+| `closeAccount` (157) | `status == CLOSED` | ST-11 | ST-03 | ✔ |
+| `calculateInterest` (170) | `PREMIUM ? 5 : 3` | WB-12 `calculateInterest_premiumHesap_dogruFaiz` | WB-11 `calculateInterest_standartHesap_dogruFaiz` | ✔ |
+| `requireActive` (187) | `status != ACTIVE` | EP-04, EP-10 | EP-01 | ✔ |
+| `validateTransferParties` (194) | `source.status != ACTIVE` | DT-02 | DT-01 | ✔ |
+| `ensureSufficientBalance` (200) | `amount >= balance` | BVA-06 | BVA-07 | ✔ |
+| `checkDepositLimit` (206) | `PREMIUM ? 50.000 : 10.000` | BVA-11 | BVA-03 | ✔ |
+| `checkDepositLimit` (207) | `amount > limit` | BVA-04, BVA-12 | BVA-03, BVA-11 | ✔ |
+| `checkDailyWithdrawalLimit` (215) | `PREMIUM` | WB-14 `withdraw_gunlukLimitKontrol_premium` | WB-13 `withdraw_gunlukLimitKontrol_standart` | ✔ |
+| `checkDailyWithdrawalLimit` (216) | `total >= 20.000` | WB-14 (20.000,01) | BVA-10 (ilk 15.000 TL çekim) | ✔ |
+| `checkDailyWithdrawalLimit` (220) | `total > 5.000` | WB-13 (5.000,01), BVA-08 | BVA-07 | ✔ |
+| `validateUpgrade` (250) — TDD | `status != ACTIVE` | TDD-03, TDD-04 | TDD-01 | ✔ |
+| `validateUpgrade` (253) — TDD | `PREMIUM` | TDD-05 | TDD-01 | ✔ |
+| `validateUpgrade` (256) — TDD | `balance < 1.000` | TDD-02 | TDD-01 | ✔ |
+
+`TransactionService`'te hiç `if/else` yoktur (dal sayısı 0); 14 satırın tamamı çalışıyor.
+
+**Kapsama %100, ama hata bitmedi.** Beyaz kutu aşamasının en önemli bulgusu bu oldu. Kapsama yalnızca **var olan** dalları ölçer; kodda hiç yazılmamış bir kontrolü göremez. Gereksinimle kod satır satır karşılaştırıldığında iki eksik bulundu:
+
+| Test | Eksik olan kontrol | Hata |
+|------|--------------------|------|
+| WB-01 `withdraw_dondurulmusHesap_reddedilmeli` | `withdraw` metodunda `requireActive(account)` çağrısı yok (R-3.3). `deposit` ve `calculateInterest`'te var. | H-10 |
+| WB-02 `withdraw_oncekiGununCekimleri_limiteSayilmamali` | Günlük çekim toplamı hesaplanırken tarih filtresi yok, önceki günlerin çekimleri de sayılıyor (Bölüm 3, G-6). Test, dünkü tarihli bir çekim kaydını doğrudan repository'ye ekleyerek kuruldu; gerçekten bir gün beklenemeyeceği için test verisi kontrol edildi. | H-11 |
+
+Kod okuması sırasında kara kutu hatalarının kök nedenleri de görüldü. Bunlar Bölüm 9'da ilgili hatanın yanında verildi (ör. H-02: `ensureSufficientBalance`'ta `>=`; H-06: faizde `longValue()` ve tamsayı bölmesi).
 
 ---
 
 ## 4. TDD Uygulaması
-(Hangi özellik için, nasıl uygulandı)
 
-- **Özellik:**
-- **Kırmızı (Red):** Yazılan başarısız test ve hata çıktısı
-- **Yeşil (Green):** Testi geçiren en küçük kod değişikliği
-- **Yeniden düzenleme (Refactor):** Yapılan iyileştirme
-- **İlgili commit'ler:**
+- **Özellik:** Hesap türü yükseltme, STANDARD → PREMIUM ([ODEV_REHBERI §5.3](ODEV_REHBERI.md) seçeneklerinden biri). Kurallar:
+  - Yalnızca **ACTIVE** hesap yükseltilebilir; değilse 409.
+  - Hesap zaten PREMIUM ise 409.
+  - Bakiye **en az 1.000 TL** olmalı (sınır dahil); değilse 422.
+- **Test sınıfı:** `src/test/java/tr/edu/sakarya/bil002/tdd/AccountUpgradeTddTest.java` (TDD-01 … TDD-07)
+- **Kod:** `AccountService.upgradeAccount` / `validateUpgrade` ve `POST /api/accounts/{accountNumber}/upgrade` uç noktası (`AccountController`).
+- **Kurallar:**
+  - Yeni kod sınıfların **sonuna** eklendi; hocanın kodundaki satır numaraları (beyaz kutu tablosu) kaymadı. `git diff` ile `AccountService` satır 1–229'un değişmediği doğrulandı.
+  - Her döngüde önce test (red), sonra kod (green) **ayrı commit** olarak atıldı.
+  - Red commit'leri CI'ı kırmızıya çevirmesin diye yerelde tutuldu ve green commit'iyle birlikte push edildi. Pipeline yalnızca push edilen son commit'te çalıştığı için her push yeşil kaldı.
+
+**Döngüler:**
+
+| # | Test (red) | Kırmızı çıktısı | Yeşil: en küçük kod değişikliği | Red commit | Green commit |
+|---|------------|-----------------|---------------------------------|------------|--------------|
+| 1 | TDD-01: 1.000 TL bakiyeli ACTIVE STANDARD hesap PREMIUM olur, bakiye değişmez | `AccountUpgradeTddTest.java:[27,39] cannot find symbol` (metot yok, derleme hatası) | `upgradeAccount`: hesabı bul, türü PREMIUM yap, kaydet. Hiç kontrol yok | `182e995` | `740d286` |
+| 2 | TDD-02: 999,99 TL → reddedilmeli | `Expected InsufficientBalanceException to be thrown, but nothing was thrown` | `if (balance < 1000.0) throw new InsufficientBalanceException(...)` (sabit sayı bilerek bırakıldı) | `7a29791` | `4f4efa1` |
+| 3 | TDD-03: FROZEN (5.000 TL) → 409; TDD-04: CLOSED (0 TL) → 409 | FROZEN: `nothing was thrown`. CLOSED: `expected InvalidAccountStateException but was InsufficientBalanceException` | Durum kontrolü eklendi ve bakiye kontrolünün **önüne** konuldu | `7b03b0b` | `4c90723` |
+| 4 | TDD-05: zaten PREMIUM (5.000 TL) → 409 | `nothing was thrown` | `if (PREMIUM.equals(type)) throw new InvalidAccountStateException(...)` | `f77cdf2` | `6dd6be5` |
+| 5 | TDD-06: `POST /upgrade` → 200, `accountType = PREMIUM`; TDD-07: 999,99 TL → 422 (MockMvc) | `Status expected:<200> but was:<404>` ve `expected:<422> but was:<404>` | `AccountController`'a `@PostMapping("/{accountNumber}/upgrade")`. 422 için ek kod gerekmedi; mevcut `GlobalExceptionHandler` istisnayı zaten 422'ye çeviriyordu | `d4f1e08` | `3a1e984` |
+
+**Yeniden düzenleme (Refactor), commit `450a126`:**
+- `1000.0` sihirli sayısı `MIN_UPGRADE_BALANCE` sabitine taşındı.
+- Üç `if` kontrolü `validateUpgrade(Account)` metoduna ayrıldı. Kontrol sırası (durum → tür → bakiye) belgelendi.
+- Başarılı yükseltme loglanıyor (`LOG.info`).
+- Davranış değişmedi: 7 TDD testi ve tüm test takımı yeşil kaldı.
+
+**Gözlemler:**
+- **Her kod satırını bir test zorladı.** Örneğin durum kontrolünün bakiye kontrolünden önce gelmesi bir tasarım tercihi olarak değil, TDD-04'ün kırmızı çıktısıyla ortaya çıktı: CLOSED hesap bakiye 0 olduğu için yanlış nedenle (422) reddediliyordu.
+- **Sınır iki taraftan kilitli.** TDD-01 (tam 1.000) ve TDD-02 (999,99) birlikte `<` ile `<=` karışıklığını önlüyor. Uygulamadaki H-02 ve H-05 tam olarak bu tür bir karışıklıktan kaynaklanıyor.
+- **Test verisi tek kuralı ölçecek şekilde seçildi.** FROZEN testinde bakiye 5.000 TL; böylece yalnızca durum kuralı devreye giriyor. CLOSED testinde hesap bakiye 0 iken kapatıldı; böylece hazırlık adımı H-07'ye dayanmıyor.
+- **5. döngü bir tasarım tercihi.** Rehber bu özellik için uç nokta şart koşmuyor. Özelliğin Postman/HTTP üzerinden kullanılabilmesi ve hata kodlarının da doğrulanabilmesi için eklendi. Canlı serviste hocanın orijinal kodu çalıştığı için bu uç nokta orada yoktur (canlıda 404; bkz. Bölüm 6).
 
 ---
 
 ## 5. BDD Senaryoları
-(Feature dosyalarının listesi ve açıklamaları)
+
+- **Feature dosyaları:** `src/test/resources/features/` (hocanın `ornek_senaryo.feature` dosyasına ek olarak 6 dosya)
+- **Adım tanımları:** `src/test/java/tr/edu/sakarya/bil002/bdd/`
+- **Çalıştırıcı:** Cucumber 7 (JUnit Platform), Spring ile entegre. `mvn test` sırasında diğer testlerle birlikte çalışır.
+- **Toplam:** 48 senaryo geçiyor (hocanın 2 örneği dahil), 16 senaryo `@hata` etiketli ve bir hatayı yakaladığı için kırmızı. Scenario Outline'ların her Examples satırı ayrı senaryo olarak sayıldı.
 
 | Feature Dosyası | Senaryo Sayısı | Açıklama | Sonuç |
-|-----------------|----------------|----------|-------|
-| | | | |
+|-----------------|:--------------:|----------|-------|
+| `hesap_acma.feature` | 11 | Geçerli bilgilerle açılış (STANDARD/PREMIUM, kuruşlu bakiye), bakiye verilmezse 0, geçersiz ad/tür (Outline), yalnızca boşluktan oluşan ad, negatif başlangıç bakiyesi, iki hesabın farklı numara alması | 10 ✔, 1 ✘ (H-12) |
+| `para_cekme.feature` | 13 | Yeterli bakiyeyle çekim, tam bakiye, bakiyeden fazlası, sıfır/negatif tutar (Outline), günlük limit dolana kadar / aşan çekim (Outline, STANDARD ve PREMIUM), önceki günün çekimleri, dondurulmuş hesap | 9 ✔, 4 ✘ (H-02, H-05, H-11, H-10) |
+| `transfer.feature` | 10 | İki aktif hesap arasında transfer, bakiyenin tamamı, bakiyeden fazlası, sıfır/negatif tutar, dondurulmuş kaynak / hedef, aynı hesap, var olmayan hesap, transferin günlük çekim limitine sayılmaması | 8 ✔, 2 ✘ (H-03, H-04) |
+| `hesap_durumu.feature` | 12 | §4.2 durum geçiş tablosunun 11 satırı iki Scenario Outline ile (izin verilen / reddedilen geçişler) | 8 ✔, 4 ✘ (H-07 ×3, H-08) |
+| `faiz.feature` | 9 | Faiz örnekleri (Outline: 3 tam TL + 3 kuruşlu; 5'i gereksinimdeki örnek tablosundan, PREMIUM 2.400 TL ek), faiz kaydının işlem geçmişine düşmesi, FROZEN/CLOSED hesaba faiz uygulanmaması | 6 ✔, 3 ✘ (H-06 ×3) |
+| `islem_gecmisi.feature` | 7 | En yeniden en eskiye sıralama, hesap açma ve durum değişikliklerinin kayıt oluşturmaması, her durumda sorgulanabilme (Outline), var olmayan hesap, reddedilen yatırma/çekmenin FAILED kaydı | 5 ✔, 2 ✘ (H-09 ×2) |
+| `ornek_senaryo.feature` (hocanın) | 2 | Para yatırma örnekleri, değiştirilmedi | 2 ✔ |
+| **Toplam** | **64** | | **48 ✔, 16 ✘** |
+
+**Altyapı:**
+- **`SenaryoBaglami`** (`@Component @ScenarioScope`): her senaryo için yeniden oluşturulur. Adım sınıfları arasında hesabı, oluşan hatayı ve işlemden önceki bakiyeleri paylaştırır. `dene(...)` metodu işlemi çalıştırır, oluşan istisnayı yakalar ve "bakiye değişmemeli" kontrolü için eski bakiyeyi saklar.
+- **`OrtakAdimlar`**: birden çok feature'da kullanılan adımlar (hesap hazırlama, bakiye ve durum kontrolleri). Feature'larda iş dilinde yazılan red nedeni ("yetersiz bakiye", "hesap durumu uygun değil", "limit aşımı" …) burada istisna türüne eşlenir; senaryolarda kod ayrıntısı geçmez.
+- Konuya göre adım sınıfları: `HesapAcmaAdimlari`, `ParaCekmeAdimlari`, `TransferAdimlari`, `HesapDurumuAdimlari`, `FaizAdimlari`, `IslemGecmisiAdimlari`. Hocanın `ParaYatirmaAdimlari` sınıfına dokunulmadı; onun cümleleri tekrar tanımlanmadı.
+
+**Örnek senaryo** (`para_cekme.feature`, `@hata` etiketli; H-02'yi yakalar):
+
+```gherkin
+Scenario: Bakiyenin tamamı çekilebilmeli
+  # R-3.4: bakiyenin tamamı çekilebilir, çekim sonrası bakiye 0 olabilir. Rapor: H-02
+  Given STANDARD türünde aktif bir hesap var ve bakiyesi 1000 TL
+  When hesaptan 1000 TL çekilir
+  Then işlem başarılı olmalı
+  And hesabın bakiyesi 0 TL olmalı
+```
+
+**Gözlemler:**
+- `@hata` etiketi yalnızca hatalı örneklere konuldu. Örneğin faiz Outline'ında tam TL çıkan örnekler yeşil kalırken yalnızca kuruşlu örneklerin Examples bloğu `@hata` ile işaretlendi. Böylece aynı kuralın doğru çalışan kısmı CI'da test edilmeye devam ediyor.
+- Hazırlık adımları başka bir hataya dayanmamalı. İşlem geçmişi senaryosunda CLOSED hesap hazırlanırken bakiye çekimle değil transferle sıfırlandı; aksi hâlde senaryo H-02'ye (tam bakiye çekilemiyor) takılırdı.
+- **H-12 BDD ile bulundu.** Hesap açma senaryoları gereksinimdeki her kural için tek tek yazılınca, kara kutu aşamasında atlanan R-1.4 (negatif başlangıç bakiyesi) ortaya çıktı.
 
 ---
 
