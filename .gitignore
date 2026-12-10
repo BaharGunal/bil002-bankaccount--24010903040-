@@ -19,3 +19,6 @@ Thumbs.db
 
 ### Log ###
 *.log
+
+### Postman (canli servis token icerir, commit edilmez) ###
+docs/postman/canli*.postman_environment.json
