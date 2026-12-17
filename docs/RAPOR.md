@@ -72,13 +72,6 @@ PMD bulgusu iki farklı test sonucunu açıklamaktadır. Transfer doğrulamasın
 | 7 | Kod incelemesi | `AccountService.java:155–163` | `closeAccount` bakiyeyi kontrol etmiyor | Kritik | **H-07** |
 | 8 | Kod incelemesi | `AccountService.java:135` | `freezeAccount` yalnızca CLOSED'u reddediyor. FROZEN'ı reddetmiyor | Orta | **H-08** |
 | 9 | Kod incelemesi | `TransactionService.java:28–30`, `AccountService.java:87, 103` | İşlem kaydı yalnızca başarılı işlemden sonra yazılıyor ve durum her zaman `SUCCESS`. Reddedilen denemeler için kayıt yolu yok | Düşük | **H-09** |
-
-### 1.1 Kod incelemesi ve değerlendirme
-
-*Tablo 1.1. Kod incelemesi sonuçları (devam)*
-
-| # | Araç | Dosya:Satır | Kural / Bulgu | Önem | Yorum |
-|---|------|-------------|---------------|------|-------|
 | 10 | Kod incelemesi | `AccountService.java:93–99` | `withdraw` metodunda `requireActive(account)` çağrısı yok (`deposit` 82. ve `calculateInterest` 168. satırda var) | Yüksek | **H-10**. Testler bu durumu denemediği için kod okunarak bulundu, sonra WB-01 ile doğrulandı |
 | 11 | Kod incelemesi | `TransactionService.java:42–49`, `TransactionRepository.java:17` | Günlük çekim toplamı hesaplanırken tarih koşulu yok. Hesabın tüm geçmişi toplanıyor | Yüksek | **H-11**. Kod okunarak bulundu, WB-02 ile doğrulandı |
 | 12 | Kod incelemesi | `AccountService.java:45–52`, `AccountController.java:35`, `AccountCreateRequest.java` | `initialBalance` için negatiflik kontrolü yok. DTO'da doğrulama anotasyonu, controller'da `@Valid` yok | Yüksek | **H-12** |
@@ -88,13 +81,15 @@ PMD bulgusu iki farklı test sonucunu açıklamaktadır. Transfer doğrulamasın
 | 16 | Kod incelemesi | `Account.java:24`, `AccountService.java:226–229` | Hesap numarası rastgele üretiliyor, benzersizlik kontrol edilmiyor. `accountNumber` sütununda `unique` kısıtı yok | Düşük (risk) | R-1.5 "hiçbir koşulda iki hesap aynı numarayı almamalı" diyor. Çakışma olasılığı çok düşük olduğu için testle gösterilemedi. Hata olarak sayılmadı, risk olarak not edildi |
 | 17 | Kod incelemesi | `Account.java:31`, tüm tutar alanları | Para `Double` (kayan nokta) ile tutuluyor | Düşük (öneri) | Ör. 0,1 + 0,2 ≠ 0,3. G-2 testlerde tolerans kullanılmasına izin verdiği için hata sayılmadı. Para için `BigDecimal` önerilir |
 
+### 1.1 Kod incelemesi ve değerlendirme
+
 Hesap numarası çakışması testlerde gözlenmedi. Bu nedenle 16. satır bir risk olarak kaydedildi. 17. satırdaki tür seçimi de iyileştirme önerisidir. Her ikisi de 15 bulgunun dışında tutuldu.
 
 Statik incelemede aynı davranışa ilişkin birden fazla gözlem bulunabilir. Bölüm 9 aynı hatayı yeniden saymadan, tekrar üretilebilen sonucu ve iş kuralını birlikte verir.
 
 ## 2. Kara Kutu Test Vakaları
 
-`AccountServiceBlackBoxTest` sınıfındaki 42 metot, parametreli örneklerle 45 vaka oluşturur. Her vaka kendi hesaplarını hazırlar. Metotların kimlikleri Ek A’da eşleştirilmiştir. Bu bölümdeki 400, 409 ve 422 kodları servis istisnalarının HTTP karşılığını gösterir. Gerçek HTTP sonuçları bölüm 6’da yer alır.
+`AccountServiceBlackBoxTest` sınıfındaki 42 metot, parametreli örneklerle 45 vaka oluşturur. Her vaka kendi hesaplarını hazırlar. Metotların kimlikleri Ek A’da eşleştirilmiştir. Bu bölümdeki 400, 409 ve 422 kodları servis istisnalarının HTTP karşılığını gösterir. Gerçek HTTP sonuçları Bölüm 6’da yer alır.
 
 ### 2.1 Denklik Sınıfı Tablosu
 
@@ -368,7 +363,7 @@ Klasörler belirli bir sırayla çalışır. İlk beş klasör ortak bir hesap a
 
 ### Canlı kabul ve keşif kapsamı
 
-Canlı ortamda 12 işlevsel sapma yerel sonuçlarla eşleşti. Önceki tarihli işlem gerektiren H-11, WB-02 ve BDD senaryosuyla doğrulandı. Eş zamanlılığa bağlı H-14 ve H-15 bölüm 7’de incelenmiştir. Yalnızca canlı ortama özgü olduğu doğrulanan bir bulgu yoktur.
+Canlı ortamda 12 işlevsel sapma yerel sonuçlarla eşleşti. Önceki tarihli işlem gerektiren H-11, WB-02 ve BDD senaryosuyla doğrulandı. Eş zamanlılığa bağlı H-14 ve H-15 Bölüm 7’de incelenmiştir. Yalnızca canlı ortama özgü olduğu doğrulanan bir bulgu yoktur.
 
 ### 6.1.1 Hesap, yatırma ve çekme istekleri
 
