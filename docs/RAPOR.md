@@ -1167,12 +1167,11 @@ On bir durum geçişi testi ve dört karar tablosu testi, Ek A.1’deki 30 çal�
 
 ### Dosya konumları
 
-Test sınıfları `src/test/java/tr/edu/sakarya/bil002/` altında blackbox, whitebox, tdd ve integration paketlerindedir. Gherkin senaryoları `src/test/resources/features/` altında bulunur. Bölüm 9’da belirtilen BDD senaryoları ilgili dosya ve senaryo adlarıyla izlenebilir.
+Test sınıfları `src/test/java/tr/edu/sakarya/bil002/` altında blackbox, whitebox, tdd ve integration paketlerindedir. Gherkin senaryoları `src/test/resources/features/` altında bulunur.
 
 ### Kaynak dosyalar
 
-- [Sistem gereksinimleri](GEREKSINIMLER.md) iş kurallarını ve durum geçişlerini tanımlar.
-- [API başvuru belgesi](API.md) istek yollarını, gövdeleri ve beklenen HTTP yanıtlarını içerir.
+- [Gereksinimler](GEREKSINIMLER.md) ve [API belgesi](API.md) iş kurallarını ve beklenen HTTP yanıtlarını tanımlar.
 - [Postman koleksiyonu](postman/bankaccount.postman_collection.json) hazırlık istekleriyle birlikte Bölüm 6’daki kontrolleri içerir.
 - [JaCoCo ölçüm dosyası](kapsama/jacoco.csv) Bölüm 3’teki son kapsam değerlerinin kaynağıdır.
 - [GitHub Actions iş akışı](../.github/workflows/ci.yml) ana testlerle hata etiketli testlerin nasıl ayrıldığını gösterir.
