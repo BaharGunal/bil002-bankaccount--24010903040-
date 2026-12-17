@@ -1161,7 +1161,7 @@ Testler 17 Aralık 2026’da Windows 11 üzerinde Java 17 ve Chrome ile görünm
 
 ```text
 mvn test
-[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 63.62 s -- in bil002.runner.CucumberTestRunner
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 66.17 s -- in bil002.runner.CucumberTestRunner
 [INFO] BUILD SUCCESS
 ```
 
