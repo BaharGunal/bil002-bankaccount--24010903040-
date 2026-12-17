@@ -1,20 +1,45 @@
-# Performans Testi Sonuç Özeti
+# BankAccount performans testi sonuçları
 
-- **Plan:** `performans/bankaccount-yuk-testi.jmx` (JMeter 5.6.3)
-- **Hedef:** yerel uygulama, `http://localhost:8080` (H2 bellek içi veritabanı). Canlı sunucu ortak kullanıldığı için yük testi yerelde yapıldı.
-- **Tarih:** 10.12.2026
-- **Komut:**
+10 Aralık 2026 · Apache JMeter 5.6.3 · [Üç senaryolu test planı](../bankaccount-yuk-testi.jmx) · [Kısım 1 raporu](../../docs/RAPOR.md)
 
-```bash
-jmeter -n -t performans/bankaccount-yuk-testi.jmx -l performans/sonuclar/sonuclar.csv -e -o performans/sonuclar/html
-```
+## Aynı planla canlı ve yerel ölçüm
 
-- **Ham sonuçlar:** `sonuclar.csv`
-- **HTML rapor:** `html/index.html`
-- **İstatistikler:** `html/statistics.json`
-- **Ekran görüntüleri:** `jmeter-istatistik.png` (Statistics tablosu), `jmeter-hatalar.png` (Errors tablosu)
+Her iki ölçümde de S1 için 50 kullanıcı 60 saniye boyunca ayrı hesaplarda para yatırıp bakiye sorguladı. S2’de 20 kullanıcı, 25 tekrar boyunca A ve B arasında iki yönde 10 TL transfer yaptı. S3’te 50 kullanıcı C hesabına 20’şer kez 10 TL yatırdı. Hazırlık ve son kontroller toplam örnek sayısına dahildir.
 
-## Senaryolar
+| Ölçüm | Canlı servis | Yerel karşılaştırma |
+|---|---:|---:|
+| Başlangıç saati (Türkiye) | 16.28 | 16.45 |
+| Örnek sayısı | 6.464 | 7.401 |
+| Ortalama süre | 119,17 ms | 2,92 ms |
+| 90. yüzdelik | 138 ms | 5 ms |
+| İstek/sn | 88,20 | 119,09 |
+| Başarısız örnek | 26 (%0,40) | 169 (%2,28) |
+| S2 · A → B için HTTP 500 | 9 / 500 | 79 / 500 |
+| S2 · B → A için HTTP 500 | 13 / 500 | 86 / 500 |
+| S2 · A + B (beklenen 200.000 TL) | 200.210 TL | 200.050 TL |
+| S2 · A için geçmişe göre beklenen / ölçülen | 99.960 / 100.130 TL | 99.930 / 99.960 TL |
+| S3 · Başarılı yatırma / geçmiş kaydı | 1.000 / 1.000 | 1.000 / 1.000 |
+| S3 · C (beklenen 11.000 TL) | 7.500 TL | 2.750 TL |
+| Başarısız tutarlılık kontrolü | 4 / 4 | 4 / 4 |
+
+**H-14 · Bakiye tutarsızlığı.** A ve B toplamı ile A’nın geçmişi ayrı ayrı karşılaştırıldı (G-5 ve R-4.6). C hesabında 1.000 TL başlangıca 10.000 TL eklenmesi bekleniyordu (R-2.5). C’nin bakiyesi canlıda 3.500 TL, yerelde 8.250 TL eksikti. İki ortamda da tüm yatırmalar HTTP 200 döndürdü. Son kontrol istekleri bu sapmayı ortaya çıkardı.
+
+**H-15 · Transferlerde HTTP 500.** Canlıda 22, yerel karşılaştırmada 165 transfer başarısız oldu. Her iki koşuda da bunlara dört başarısız tutarlılık kontrolü eklendi. Yerel uygulama kaydında kilitlenme görüldü. Canlıdaki neden sunucu kaydı olmadan doğrulanamaz.
+
+| Ortam | Ham ölçümler | JMeter raporu | İstatistikler |
+|---|---|---|---|
+| Canlı servis | [CSV](canli/sonuclar.csv) | [HTML](canli/html/index.html) · [Görsel](canli/jmeter-canli-istatistik.png) | [JSON](canli/html/statistics.json) |
+| Yerel karşılaştırma | [CSV](yerel-karsilastirma/sonuclar.csv) | [HTML](yerel-karsilastirma/html/index.html) | [JSON](yerel-karsilastirma/html/statistics.json) |
+
+Grafikleri görmek için ilgili HTML raporunun klasörünü tüm içeriğiyle indirip `index.html` dosyasını tarayıcıda açın. CSV dosyalarındaki son beş satırda yer alan `failureMessage` alanları, dört tutarlılık kontrolünün beklenen ve gerçekleşen değerlerini içerir. Canlı CSV’de kişisel erişim anahtarı maskelenmiştir.
+
+## İlk yerel ölçüm ve önceki koşular
+
+İlk JMeter planı yalnızca S1 ve S2’yi içeriyordu. [İlk plan](https://github.com/BaharGunal/bil002-bankaccount--24010903040-/blob/4baf55a/performans/bankaccount-yuk-testi.jmx) ile alınan 6.487 örneğin 259’u başarısız oldu. Bu sonuçlar yukarıdaki üç senaryolu karşılaştırmadan ayrıdır.
+
+[İlk CSV](sonuclar.csv) · [HTML](html/index.html) · [İstatistikler](html/statistics.json) · [İlk plan görseli](jmeter-test-plani.png) · [Ölçüm](jmeter-istatistik.png) · [Hatalar](jmeter-hatalar.png)
+
+### İlk planın senaryoları
 
 | Senaryo | Kullanıcı | Süre / tekrar | Düşünme süresi | Akış |
 |---------|-----------|---------------|----------------|------|
@@ -25,7 +50,7 @@ Gruplar sırayla çalışır. tearDown grubu iki kontrol yapar:
 - A + B toplamı 200.000 TL olmalıdır.
 - A'nın bakiyesi işlem geçmişindeki başarılı transferlerle uyuşmalıdır.
 
-## Sonuçlar (koşu 1)
+### İlk yerel ölçüm (koşu 1)
 
 | Senaryo / İstek | Adet | Ort. (ms) | Medyan (ms) | 90p (ms) | 95p (ms) | Maks (ms) | İstek/sn | Hata % |
 |-----------------|-----:|----------:|------------:|---------:|---------:|----------:|---------:|-------:|
@@ -38,19 +63,19 @@ Gruplar sırayla çalışır. tearDown grubu iki kontrol yapar:
 
 ### Senaryo 1
 
-50 eşzamanlı kullanıcıda hata yok. Yanıt süreleri çok düşük: para yatırmada ortalama 1,2 ms, 90p 2 ms. İstek hızı düşünme süresiyle sınırlı, toplam yaklaşık 90–100 istek/sn (yatırma 46,3 + sorgulama 46,2). Bu yükte darboğaz gözlenmedi. Not: veritabanı bellek içi H2, istemci ile sunucu aynı makinede; gerçek bir ağ ve veritabanında süreler daha yüksek olur.
+50 kullanıcıyla yapılan S1 koşusunda hata gözlenmedi. Para yatırmada ortalama süre 1,2 ms, p90 ise 2 ms olarak ölçüldü. İstemci ve H2 bellek içi veritabanı aynı bilgisayarda çalıştı.
 
 ### Senaryo 2
 
-1.000 transferin 257'si (%25,7) **HTTP 500** ile sonuçlandı. Uygulama logu:
+1.000 transferin 257'si (%25,7) **HTTP 500** ile sonuçlandı. Yerel uygulamanın kaydında şu satır yer aldı.
 
 ```
 CannotAcquireLockException: Deadlock detected. The current transaction was rolled back. Details: "ACCOUNTS"
 ```
 
-Başarılı transferler: 379 adet A→B, 364 adet B→A. Bu sayılar işlem geçmişiyle tutarlı.
+A’dan B’ye 379, B’den A’ya 364 transfer başarılı oldu. Bu sayılar işlem geçmişiyle tutarlı.
 
-## Bakiye tutarlılığı (3 koşu)
+### İlk üç yerel koşuda bakiye tutarlılığı
 
 | Koşu | A | B | A + B | A (geçmişe göre beklenen) | Fark |
 |------|---|---|-------|---------------------------|------|
@@ -60,11 +85,4 @@ Başarılı transferler: 379 adet A→B, 364 adet B→A. Bu sayılar işlem geç
 
 Toplam beklenen değer 200.000,00 TL. Koşu 2 ve 3'te Senaryo 1 kısaltıldı (1 kullanıcı, 1 sn); Senaryo 2 aynı.
 
-Üç koşunun üçünde de bakiyeler işlem geçmişiyle uyuşmuyor. Koşu 1 ve 2'de sistem **yoktan para yarattı** (70 TL ve 180 TL). Koşu 3'te toplam tesadüfen doğru çıktı, fakat hesap bazında 330 TL fark var; bu fark yalnızca ikinci kontrolle yakalandı.
-
-## Bulunan hatalar
-
-| ID | Hata | Kök neden (kod incelemesi) | Önem |
-|----|------|---------------------------|------|
-| H-14 | Eşzamanlı transferlerde **kayıp güncelleme**: bakiyeler işlem geçmişiyle uyuşmuyor, toplam para değişiyor (G-4, transfer bütünlüğü) | `Account`'ta `@Version` veya kilit yok. Bakiye oku-hesapla-yaz şeklinde, kilitsiz güncelleniyor. Aynı anda okuyan iki işlemden ikincisi birincinin yazdığını eziyor | Kritik |
-| H-15 | Ters yönlü eşzamanlı transferlerde **deadlock → HTTP 500** (%25,7) | A→B işlemi önce A'yı, B→A işlemi önce B'yi kilitliyor (kilit sırası tutarsız). Deadlock'a karşı yeniden deneme ya da anlamlı hata kodu yok; §7'ye göre 500 yalnızca beklenmeyen hatalar için | Yüksek |
+A’nın bakiyesi üç koşuda da geçmişten hesaplanan tutardan farklıydı. Toplam ilk iki koşuda 70 TL ve 180 TL arttı. Üçüncü koşuda toplam korunmasına rağmen A hesabında 330 TL eksik vardı.

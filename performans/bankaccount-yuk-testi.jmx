@@ -2,7 +2,7 @@
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
   <hashTree>
     <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="BIL002 BankAccount Yük Testi">
-      <stringProp name="TestPlan.comments">Senaryo 1: 50 eşzamanlı kullanıcı, 60 sn para yatırma + bakiye sorgulama. Senaryo 2: aynı iki hesap arasında eşzamanlı transfer + bakiye tutarlılığı kontrolü. Gruplar sırayla çalışır. Ayarlar komut satırından değiştirilebilir: -Jhost -Jport -Jprotocol -Jkullanici -Jsure -JtransferKullanici -JtransferTekrar</stringProp>
+      <stringProp name="TestPlan.comments">Senaryo 1: 50 eşzamanlı kullanıcı, 60 sn para yatırma + bakiye sorgulama. Senaryo 2: aynı iki hesap arasında eşzamanlı transfer + bakiye tutarlılığı kontrolü. Senaryo 3: aynı hesaba eşzamanlı para yatırma + bakiye tutarlılığı (bakiye = başlangıç + başarılı yatırma sayısı × tutar). Gruplar sırayla çalışır. Ayarlar komut satırından değiştirilebilir: -Jprotocol -Jhost -Jport -JonEk (canlı servis yolu /s/&lt;TOKEN&gt;; token dosyaya yazılmaz) -Jkullanici -Jsure -JtransferKullanici -JtransferTekrar -JyatirmaKullanici -JyatirmaTekrar</stringProp>
       <boolProp name="TestPlan.functional_mode">false</boolProp>
       <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
       <boolProp name="TestPlan.serialize_threadgroups">true</boolProp>
@@ -27,6 +27,10 @@
             <stringProp name="Header.name">Content-Type</stringProp>
             <stringProp name="Header.value">application/json</stringProp>
           </elementProp>
+          <elementProp name="" elementType="Header">
+            <stringProp name="Header.name">User-Agent</stringProp>
+            <stringProp name="Header.value">Mozilla/5.0</stringProp>
+          </elementProp>
         </collectionProp>
       </HeaderManager>
       <hashTree/>
@@ -48,7 +52,7 @@
       </SetupThreadGroup>
       <hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="setUp - A hesabını aç (100.000 TL)">
-          <stringProp name="HTTPSampler.path">/api/accounts</stringProp>
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts</stringProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -92,7 +96,7 @@ log.info("Transfer hesabı A = " + vars.get("hesapA"))</stringProp>
           <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="setUp - B hesabını aç (100.000 TL)">
-          <stringProp name="HTTPSampler.path">/api/accounts</stringProp>
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts</stringProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -135,6 +139,51 @@ log.info("Transfer hesabı B = " + vars.get("hesapB"))</stringProp>
           </ResponseAssertion>
           <hashTree/>
         </hashTree>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="setUp - C hesabını aç (1.000 TL)">
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                <stringProp name="Argument.value">{"ownerName": "Yük Testi C", "accountType": "STANDARD", "initialBalance": 1000.0}</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+              </elementProp>
+            </collectionProp>
+          </elementProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <JSONPostProcessor guiclass="JSONPostProcessorGui" testclass="JSONPostProcessor" testname="hesapC çıkar">
+            <stringProp name="JSONPostProcessor.referenceNames">hesapC</stringProp>
+            <stringProp name="JSONPostProcessor.jsonPathExprs">$.accountNumber</stringProp>
+            <stringProp name="JSONPostProcessor.match_numbers">1</stringProp>
+            <stringProp name="JSONPostProcessor.defaultValues">YOK</stringProp>
+          </JSONPostProcessor>
+          <hashTree/>
+          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="hesapC'yi tüm gruplara aç">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="script">props.put("hesapC", vars.get("hesapC"))
+props.put("yatirmaSayaci", new java.util.concurrent.atomic.AtomicInteger(0))
+log.info("Yatırma hesabı C = " + vars.get("hesapC"))</stringProp>
+          </JSR223PostProcessor>
+          <hashTree/>
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Durum kodu 201">
+            <collectionProp name="Asserion.test_strings">
+              <stringProp name="49587">201</stringProp>
+            </collectionProp>
+            <stringProp name="Assertion.custom_message"></stringProp>
+            <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+            <boolProp name="Assertion.assume_success">false</boolProp>
+            <intProp name="Assertion.test_type">8</intProp>
+          </ResponseAssertion>
+          <hashTree/>
+        </hashTree>
       </hashTree>
 
       <!-- ===================== Senaryo 1 ===================== -->
@@ -161,7 +210,7 @@ log.info("Transfer hesabı B = " + vars.get("hesapB"))</stringProp>
         <OnceOnlyController guiclass="OnceOnlyControllerGui" testclass="OnceOnlyController" testname="Kullanıcı başına bir kez"/>
         <hashTree>
           <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="S1 - Hesap aç">
-            <stringProp name="HTTPSampler.path">/api/accounts</stringProp>
+            <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts</stringProp>
             <stringProp name="HTTPSampler.method">POST</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -197,7 +246,7 @@ log.info("Transfer hesabı B = " + vars.get("hesapB"))</stringProp>
           </hashTree>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="S1 - Para yatır (100 TL)">
-          <stringProp name="HTTPSampler.path">/api/accounts/${hesapNo}/deposit</stringProp>
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts/${hesapNo}/deposit</stringProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -225,7 +274,7 @@ log.info("Transfer hesabı B = " + vars.get("hesapB"))</stringProp>
           <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="S1 - Bakiye sorgula">
-          <stringProp name="HTTPSampler.path">/api/accounts/${hesapNo}</stringProp>
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts/${hesapNo}</stringProp>
           <stringProp name="HTTPSampler.method">GET</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -264,7 +313,7 @@ log.info("Transfer hesabı B = " + vars.get("hesapB"))</stringProp>
       </ThreadGroup>
       <hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="S2 - Transfer A → B (10 TL)">
-          <stringProp name="HTTPSampler.path">/api/transactions/transfer</stringProp>
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/transactions/transfer</stringProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -292,7 +341,7 @@ log.info("Transfer hesabı B = " + vars.get("hesapB"))</stringProp>
           <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="S2 - Transfer B → A (10 TL)">
-          <stringProp name="HTTPSampler.path">/api/transactions/transfer</stringProp>
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/transactions/transfer</stringProp>
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -322,6 +371,61 @@ log.info("Transfer hesabı B = " + vars.get("hesapB"))</stringProp>
       </hashTree>
 
       <!-- ===================== tearDown ===================== -->
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Senaryo 3 - Aynı hesaba eşzamanlı para yatırma">
+        <stringProp name="TestPlan.comments">50 kullanıcı aynı anda başlar; her biri aynı C hesabına 20 kez 10 TL yatırır. Başarılı (200) yatırmalar sayılır; tearDown'da bakiye = 1.000 + sayı × 10 olmalı (Canlı Servis Rehberi §4 önerisi).</stringProp>
+        <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">${__P(yatirmaTekrar,20)}</stringProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">${__P(yatirmaKullanici,50)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <boolProp name="ThreadGroup.scheduler">false</boolProp>
+        <stringProp name="ThreadGroup.duration"></stringProp>
+        <stringProp name="ThreadGroup.delay"></stringProp>
+        <boolProp name="ThreadGroup.same_user_on_next_iteration">true</boolProp>
+      </ThreadGroup>
+      <hashTree>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="S3 - Aynı hesaba para yatır (10 TL)">
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts/${__P(hesapC)}/deposit</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                <stringProp name="Argument.value">{"amount": 10.0}</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+              </elementProp>
+            </collectionProp>
+          </elementProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <JSR223PostProcessor guiclass="TestBeanGUI" testclass="JSR223PostProcessor" testname="Başarılı yatırmaları say">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="script">if (prev.getResponseCode() == "200") {
+    props.get("yatirmaSayaci").incrementAndGet()
+}</stringProp>
+          </JSR223PostProcessor>
+          <hashTree/>
+          <ResponseAssertion guiclass="AssertionGui" testclass="ResponseAssertion" testname="Durum kodu 200">
+            <collectionProp name="Asserion.test_strings">
+              <stringProp name="49586">200</stringProp>
+            </collectionProp>
+            <stringProp name="Assertion.custom_message"></stringProp>
+            <stringProp name="Assertion.test_field">Assertion.response_code</stringProp>
+            <boolProp name="Assertion.assume_success">false</boolProp>
+            <intProp name="Assertion.test_type">8</intProp>
+          </ResponseAssertion>
+          <hashTree/>
+        </hashTree>
+      </hashTree>
+
       <PostThreadGroup guiclass="PostThreadGroupGui" testclass="PostThreadGroup" testname="tearDown: bakiye tutarlılığı kontrolü">
         <stringProp name="TestPlan.comments">Transferler para yaratmaz/yok etmez: A + B toplamı 200.000 TL kalmalı ve her hesabın bakiyesi kendi işlem geçmişindeki transferlerle uyuşmalıdır.</stringProp>
         <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
@@ -338,7 +442,7 @@ log.info("Transfer hesabı B = " + vars.get("hesapB"))</stringProp>
       </PostThreadGroup>
       <hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="tearDown - A bakiyesi">
-          <stringProp name="HTTPSampler.path">/api/accounts/${__P(hesapA)}</stringProp>
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts/${__P(hesapA)}</stringProp>
           <stringProp name="HTTPSampler.method">GET</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -356,7 +460,7 @@ log.info("Transfer hesabı B = " + vars.get("hesapB"))</stringProp>
           <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="tearDown - B bakiyesi ve toplam kontrolü (A + B = 200.000)">
-          <stringProp name="HTTPSampler.path">/api/accounts/${__P(hesapB)}</stringProp>
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts/${__P(hesapB)}</stringProp>
           <stringProp name="HTTPSampler.method">GET</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -390,7 +494,7 @@ if (Math.abs(toplam - 200000.0) &gt; 0.001) {
           <hashTree/>
         </hashTree>
         <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="tearDown - A bakiyesi işlem geçmişiyle uyuşmalı">
-          <stringProp name="HTTPSampler.path">/api/accounts/${__P(hesapA)}/transactions</stringProp>
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts/${__P(hesapA)}/transactions</stringProp>
           <stringProp name="HTTPSampler.method">GET</stringProp>
           <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
           <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
@@ -418,6 +522,70 @@ log.info(ozet)
 if (Math.abs(gercek - beklenen) &gt; 0.001) {
     AssertionResult.setFailure(true)
     AssertionResult.setFailureMessage("Bakiye işlem geçmişiyle uyuşmuyor (kayıp güncelleme): " + ozet)
+}</stringProp>
+          </JSR223Assertion>
+          <hashTree/>
+        </hashTree>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="tearDown - C bakiyesi = 1.000 + başarılı yatırma × 10">
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts/${__P(hesapC)}</stringProp>
+          <stringProp name="HTTPSampler.method">GET</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+            <collectionProp name="Arguments.arguments"/>
+          </elementProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <JSONPostProcessor guiclass="JSONPostProcessorGui" testclass="JSONPostProcessor" testname="bakiyeC çıkar">
+            <stringProp name="JSONPostProcessor.referenceNames">bakiyeC</stringProp>
+            <stringProp name="JSONPostProcessor.jsonPathExprs">$.balance</stringProp>
+            <stringProp name="JSONPostProcessor.match_numbers">1</stringProp>
+            <stringProp name="JSONPostProcessor.defaultValues">NaN</stringProp>
+          </JSONPostProcessor>
+          <hashTree/>
+          <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="C bakiyesi başarılı yatırmalarla uyuşmalı">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="script">int adet = props.get("yatirmaSayaci").get()
+double beklenen = 1000.0 + adet * 10.0
+double gercek = Double.parseDouble(vars.get("bakiyeC"))
+String ozet = String.format(Locale.ROOT, "YATIRMA C: basarili=%d beklenen=%.2f gercek=%.2f fark=%.2f", adet, beklenen, gercek, gercek - beklenen)
+log.info(ozet)
+if (Math.abs(gercek - beklenen) &gt; 0.001) {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage("Bakiye başarılı yatırmalarla uyuşmuyor (kayıp güncelleme): " + ozet)
+}</stringProp>
+          </JSR223Assertion>
+          <hashTree/>
+        </hashTree>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="tearDown - C bakiyesi işlem geçmişiyle uyuşmalı">
+          <stringProp name="HTTPSampler.path">${__P(onEk,)}/api/accounts/${__P(hesapC)}/transactions</stringProp>
+          <stringProp name="HTTPSampler.method">GET</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments">
+            <collectionProp name="Arguments.arguments"/>
+          </elementProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Geçmişteki yatırmalara göre beklenen bakiye = gerçek bakiye">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="parameters"></stringProp>
+            <stringProp name="filename"></stringProp>
+            <stringProp name="cacheKey">true</stringProp>
+            <stringProp name="script">def kayitlar = new groovy.json.JsonSlurper().parseText(SampleResult.getResponseDataAsString())
+def yatirmalar = kayitlar.findAll { it.type == "DEPOSIT" &amp;&amp; it.status == "SUCCESS" }
+double toplam = yatirmalar.sum(0.0) { it.amount as double }
+double beklenen = 1000.0 + toplam
+double gercek = Double.parseDouble(vars.get("bakiyeC"))
+String ozet = String.format(Locale.ROOT, "GECMIS C: yatirma=%d (%.2f TL) beklenen=%.2f gercek=%.2f fark=%.2f",
+        yatirmalar.size(), toplam, beklenen, gercek, gercek - beklenen)
+log.info(ozet)
+if (Math.abs(gercek - beklenen) &gt; 0.001) {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage("C bakiyesi işlem geçmişiyle uyuşmuyor (kayıp güncelleme): " + ozet)
 }</stringProp>
           </JSR223Assertion>
           <hashTree/>
