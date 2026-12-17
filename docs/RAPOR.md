@@ -1,13 +1,14 @@
 # BIL 002 Dönem Projesi Test Raporu
 
-## Kısım 1 • BankAccount API
+## Kısım 1 • BankAccount API · Kısım 2 • Web arayüzü otomasyonu
 
 Sakarya Uygulamalı Bilimler Üniversitesi  
 Yazılım Doğrulama ve Sınama
 
 Bahar Günal · 24010903040 · Aralık 2026
 
-[GitHub projesi](https://github.com/BaharGunal/bil002-bankaccount--24010903040-)
+[Kısım 1 GitHub projesi](https://github.com/BaharGunal/bil002-bankaccount--24010903040-)  
+[Kısım 2 GitHub projesi](https://github.com/BaharGunal/bil002-the-internet--24010903040-)
 
 ## Özet
 
@@ -15,7 +16,7 @@ Bu çalışmada BankAccount API’nin hesap açma, para yatırma ve çekme, tran
 
 Çalışmada 15 bulgu kaydedilmiştir. Bunların üçü kritik, altısı yüksek, beşi orta ve biri düşük etki düzeyindedir. Kritik bulgularda aylık faizin kuruş kısmının kaybolduğu, bakiyesi bulunan bir hesabın kapatılabildiği ve aynı hesaba eş zamanlı yatırılan paranın bir bölümünün bakiyeye yansımadığı görülmüştür.
 
-*Tablo Ö.1. Test gruplarına göre çalıştırılan vaka sayıları*
+*Tablo Ö.1. Kısım 1’de test gruplarına göre çalıştırılan vaka sayıları*
 
 | Test grubu | Geçen | Hata etiketli | Toplam |
 |---|---:|---:|---:|
@@ -29,6 +30,8 @@ Bu çalışmada BankAccount API’nin hesap açma, para yatırma ve çekme, tran
 JUnit ve Cucumber ile yürütülen 170 vakanın 134’ü geçmiştir. Bilinen hataları gösteren 36 vaka ayrı çalıştırılmıştır. Bu vakalar H-01 ile H-13 arasındaki bulguları göstermektedir. H-14 ve H-15 JMeter ile saptanmıştır. Postman istekleri ve JMeter ölçümleri tablodaki vaka sayısına eklenmemiştir.
 
 Servis paketindeki 54 dalın tamamı çalıştırılmıştır. Buna rağmen geçersiz bir açılış bakiyesinin kabul edilmesi gibi hatalar başka tekniklerle ortaya çıkarılmıştır. Uygulamadaki mevcut hatalar korunmuş, test güdümlü geliştirme kapsamında hesap türünü yükseltme özelliği eklenmiştir.
+
+Kısım 2’de The Internet deneme sitesinin dört sayfası Selenium WebDriver ve Cucumber ile Chrome üzerinde sınanmıştır. Page Object Model ile yazılan 12 senaryo tanımından üretilen 14 vakanın tamamı geçmiştir.
 
 ### Gösterimler ve kısaltmalar
 
@@ -44,8 +47,12 @@ Servis paketindeki 54 dalın tamamı çalıştırılmıştır. Buna rağmen geç
 | API ve CI | Uygulama programlama arayüzü ve sürekli entegrasyon |
 | ACTIVE, FROZEN, CLOSED | Aktif, dondurulmuş ve kapalı hesap durumları |
 | H-01–H-15 | Bölüm 9’da ayrıntıları verilen bulgular |
+| F, K, T, Y | Kısım 2’deki form, kontrol, tablo ve yükleme senaryoları |
+| POM | Page Object Model, sayfa nesnesi tasarım deseni |
 
 Tutarlar Türk lirası cinsindendir.
+
+# KISIM 1 — BankAccount API Testleri
 
 ## 1. Statik Test Sonuçları
 
@@ -881,6 +888,119 @@ Kod incelemesinde belirlenen tarih filtresi eksikliği, WB-02 ve BDD senaryosund
 ### 10.3 Yeni Bir Çalışmada İzlenecek Yol
 
 İlk adımda her gereksinimi test kimlikleriyle eşleştirmek, negatif açılış bakiyesi ile dondurulmuş hesaptan çekim gibi eksikleri erken gösterirdi. Her üst sınırın bir kuruş altı için ayrı vakalar yazmak ve yetersiz bakiye koşulunu kara kutu transfer testlerine de eklemek, sınır değer çalışmasını tamamlardı. Her bağımsız API senaryosu için yeni hesap hazırlamak, testlerin birbirinden etkilenmesini azaltırdı. Her çalıştırmada plan sürümünü ve ölçüm tarihini birlikte kaydetmek, ilk plan ile üç senaryolu planın sonuçlarını karşılaştırmayı kolaylaştırırdı.
+
+# KISIM 2 — Selenium + Cucumber (Web Otomasyonu)
+
+Bu bölümde bir web arayüzü, gerçek bir tarayıcı programla yönetilerek uçtan uca sınanmıştır. Senaryolar Türkçe Gherkin ile yazılmış, Cucumber-JVM ile çalıştırılmıştır. Kod ayrı bir [GitHub deposunda](https://github.com/BaharGunal/bil002-the-internet--24010903040-) yer alır. Çalışmada Java 17, Maven, Selenium WebDriver 4.55.0, Cucumber-JVM 7.18.1, JUnit 5 Platform ve Google Chrome kullanılmıştır. Sürücü, Selenium Manager tarafından kendiliğinden indirilmiştir.
+
+## K2.1 Seçilen Uygulama
+
+**Site:** The Internet, https://the-internet.herokuapp.com
+
+**Neden seçildi.** Site, otomasyon denemeleri için hazırlanmış kararlı sayfalar sunmaktadır. Gerçek hesap, kişisel veri veya ödeme gerektirmeden giriş alanı kuralları, gecikmeli arayüz değişiklikleri ve tablo sıralaması sınanabilmektedir. Form doğrulamaları tarayıcı düzeyinde tutulmuş, form gönderilmemiş ve sunucuda kayıt oluşturulmamıştır. Siteye yük bindirmemek için her senaryo yalnızca birkaç istek üretir.
+
+**Test edilen akışlar.** Dört sayfada form alanı kuralları, arayüz öğelerinin gecikmeli değişimi, tablo sıralaması ve gecikmeli içerik yükleme akışları sınanmıştır.
+
+*Tablo K2.1. Sınanan sayfalar ve işlevler*
+
+| Sayfa | Adres | Sınanan işlev |
+|---|---|---|
+| Form doğrulama | `/form_validation` | Yaş alanının 18–120 aralığı, boş bırakılabilmesi ve e-posta biçimi |
+| Dinamik kontroller | `/dynamic_controls` | Metin alanının açılıp kapanması, onay kutusunun kaldırılıp geri getirilmesi |
+| Tablo | `/tables` | Borç tutarına ve soyadına göre sıralama, satırların bütünlüğü |
+| Gecikmeli yükleme | `/dynamic_loading/1`, `/dynamic_loading/2` | Gizli ve sonradan eklenen sonuç mesajının görünmesi |
+
+## K2.2 Senaryo Tablosu
+
+Dört feature dosyasında 12 senaryo tanımı bulunur. İki senaryo taslağının her biri iki örnek satırıyla çalıştığından 14 vaka elde edilmiştir.
+
+*Tablo K2.2. Feature dosyalarına göre senaryolar*
+
+| Feature dosyası | Senaryo sayısı (tanım / vaka) | Pozitif / Negatif ¹ | Scenario Outline? | Kısa açıklama |
+|---|---|---|---|---|
+| `form.feature` | 4 / 6 | 3 / 3 | Evet (F01, F02) | F01: 18 ve 120 yaş kabul edilir. F02: 17 ve 121 reddedilir. F03: yaş silinebilir. F04: hatalı e-posta düzeltildiğinde uyarı kalkar |
+| `kontroller.feature` | 3 / 3 | 3 / 0 | Hayır | K01: etkinleştirilen alan Türkçe metni kabul eder. K02: alan kapandığında metin korunur. K03: geri getirilen onay kutusu işaretsiz gelir |
+| `tablo.feature` | 3 / 3 | 3 / 0 | Hayır | T01–T02: tutarlar sayısal olarak artan ve azalan sıradadır. T03: soyadı sıralamasında kişilerin bilgileri birbirine karışmaz |
+| `yukleme.feature` | 2 / 2 | 2 / 0 | Hayır | Y01: gizli mesaj yükleme sonunda görünür. Y02: başlangıçta bulunmayan mesaj sonradan eklenir |
+| **Toplam** | **12 / 14** | **11 / 3** | **2 taslak** | |
+
+¹ Sayılar çalıştırılan vakalara aittir. F04 geçersiz bir adresle başladığı için negatif sayılmıştır. Geçersiz girdinin reddedilmesi, testin başarılı olduğu anlamına gelir.
+
+Aşağıdaki senaryo taslağı, yaş sınırının hemen dışındaki iki değeri aynı adımlarla sınar.
+
+```gherkin
+@F02 @negatif
+Senaryo taslağı: Sınırın hemen dışındaki yaş reddedilir (<yas>)
+  Eğer ki yaş alanına <yas> girersem
+  O zaman yaş alanı geçersiz olmalı
+
+  Örnekler:
+    | yas |
+    | 17  |
+    | 121 |
+```
+
+## K2.3 Page Object Model Yapısı
+
+Her sayfanın öğe seçicileri ve eylemleri kendi sınıfında toplanmıştır. Adım tanımları yalnızca bu sınıfların metotlarını çağırır ve sonuçları JUnit doğrulamalarıyla denetler. Adım tanımlarında doğrudan öğe arayan bir çağrı bulunmamaktadır.
+
+*Tablo K2.3. Sayfa sınıfları ve sorumlulukları*
+
+| Page sınıfı | Sorumluluğu |
+|---|---|
+| `BasePage` | Sayfayı açar, ortak bekleme nesnesini oluşturur, öğe görünür ve tıklanabilir olana kadar bekler |
+| `ValidationPage` | Yaş ve e-posta alanlarına değer yazar, tarayıcının doğrulama durumunu okur |
+| `ControlsPage` | Metin alanını açıp kapatır, onay kutusunu işaretler, kaldırır ve geri getirir |
+| `TablePage` | Sütun başlıklarıyla sıralama yapar, tutarları ondalık sayı olarak okur, satırları döndürür |
+| `LoadingPage` | Sonuç öğesinin başlangıç durumunu sorgular, yüklemeyi başlatır ve mesajı okur |
+
+Tarayıcı oturumu `Browser` sınıfında açılıp kapatılır. PicoContainer, aynı senaryonun adımlarına aynı oturumu sağlar. Her senaryo yeni bir Chrome oturumunda başladığından vakalar birbirini etkilemez.
+
+## K2.4 Bekleme (Wait) Stratejisi
+
+Tüm beklemeler `WebDriverWait` ile en fazla 15 saniye sürecek biçimde tanımlanmıştır. Koşul sağlandığı anda test sonraki adıma geçer. Kodda `Thread.sleep` ile sabit süreli bekleme kullanılmamıştır.
+
+*Tablo K2.4. Beklenen koşullar*
+
+| Yer | Beklenen koşul | Amaç |
+|---|---|---|
+| `BasePage` | `visibilityOfElementLocated`, `elementToBeClickable` | Öğe görünmeden okuma, tıklanabilir olmadan tıklama yapılmaması |
+| `ControlsPage` (K01, K02) | `elementToBeClickable` ve alanın kapalı duruma geçmesi | Metin alanının açılıp kapanmasının tamamlanması |
+| `ControlsPage` (K03) | `numberOfElementsToBe(…, 0)`, ardından `elementToBeClickable` | Kutunun sayfadan gerçekten kalkması ve yeni kutunun hazır olması |
+| `TablePage` (T01–T03) | Satır sayısı aynı kalırken sıranın değişmesi, `visibilityOfAllElementsLocatedBy` | Sıralamanın uygulanmasından sonra hücrelerin okunması |
+| `LoadingPage` (Y01, Y02) | `visibilityOfElementLocated` | Yükleme sonunda mesajın görünür olması |
+
+K03'te kutu kaldırıldıktan sonra eski öğe referansı kullanılmamıştır. Geri getirilen kutu yeniden aranmış, böylece sayfadan silinmiş bir öğeye erişim hatasının önüne geçilmiştir. Y01'de sonuç öğesi başlangıçta gizli, Y02'de ise hiç bulunmadığından bu iki başlangıç durumu ayrı ayrı doğrulanmıştır.
+
+## K2.5 Karşılaşılan Sorunlar ve Çözümler
+
+*Tablo K2.5. Geliştirme sırasında karşılaşılan sorunlar*
+
+| Sorun | Neden | Çözüm |
+|---|---|---|
+| Maven ilk çalıştırmada hiç test bulamadı | Surefire, koşucu sınıfını varsayılan adlandırma kurallarıyla eşleştirmedi | `CucumberTestRunner` sınıfı `pom.xml` içinde açıkça tanıtıldı. Test bulunamazsa derlemenin başarısız olması sağlandı |
+| Tablo senaryoları zaman aşımına uğradı | Bekleme, sıralamadan sonra başlığa eklenmeyen bir CSS sınıfına bağlanmıştı | Koşul, aynı sayıda satırın farklı sırada görünmesi olarak değiştirildi. Sıralama yönü ve satır içerikleri ayrıca doğrulandı |
+| Başarısız senaryonun ekran görüntüsü adlandırılamadı | Cucumber kaynak adresi `classpath:` ile başladığında dosya yolu boş döndü | Görüntü adı, kaynak adresinin şemadan sonraki kısmı ve senaryo satır numarasıyla üretildi |
+
+## K2.6 Çalıştırma Sonucu
+
+Testler 17 Aralık 2026’da Windows 11 üzerinde Java 17 ve Chrome ile görünmez tarayıcı kipinde çalıştırılmıştır. 14 vakanın tamamı geçmiştir.
+
+```text
+mvn test
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 63.62 s -- in bil002.runner.CucumberTestRunner
+[INFO] BUILD SUCCESS
+```
+
+![Cucumber HTML raporunun özeti](img/kisim2-cucumber.png)
+
+*Şekil K2.1. Yerel çalıştırmanın Cucumber HTML raporu özeti*
+
+Aynı testler depodaki GitHub Actions iş akışıyla Ubuntu üzerinde görünmez Chrome ile de çalıştırılmaktadır. 17 Aralık 2026’daki [ilk çalıştırma](https://github.com/BaharGunal/bil002-the-internet--24010903040-/actions/runs/50094110463) 1 dakika 18 saniyede başarıyla tamamlanmıştır. Başarısız bir senaryoda tarayıcının ekran görüntüsü rapora eklenir ve `target/screenshots/` altına kaydedilir. Testleri çalıştırma komutları ve sunum kipi deponun README dosyasında açıklanmıştır.
+
+# EKLER
+
+Ek A, B ve C, Kısım 1’deki test kimliklerini test metotlarıyla eşleştirir.
 
 ## Ek A. Kara Kutu Test Metotları
 
