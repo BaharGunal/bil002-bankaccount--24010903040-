@@ -1,14 +1,13 @@
-# BIL 002 Dönem Projesi Test Raporu
-
-## Kısım 1 • BankAccount API · Kısım 2 • Web arayüzü otomasyonu
+# Dönem Projesi Test Raporu
 
 Sakarya Uygulamalı Bilimler Üniversitesi  
-Yazılım Doğrulama ve Sınama
+BIL 002 Yazılım Doğrulama ve Sınama
 
-Bahar Günal · 24010903040 · Aralık 2026
-
-[Kısım 1 GitHub projesi](https://github.com/BaharGunal/bil002-bankaccount--24010903040-)  
-[Kısım 2 GitHub projesi](https://github.com/BaharGunal/bil002-the-internet--24010903040-)
+**Hazırlayan:** Bahar Günal  
+**Öğrenci no:** 24010903040  
+**Tarih:** Aralık 2026  
+**GitHub (Kısım 1):** https://github.com/BaharGunal/bil002-bankaccount--24010903040-  
+**GitHub (Kısım 2):** https://github.com/BaharGunal/bil002-the-internet--24010903040-
 
 ## Özet
 
